@@ -1,7 +1,7 @@
 # `sqids` — Pure Blood Zero-Alloc Sqids ID Encoder & Decoder
 
 <!-- blood-libs:install:start -->
-> **Install (Blood `v0.0.26`):** `blood pkg add github:Blood-Libs/sqids@v0.1.0 --name sqids` · Pure Blood (`caps: []`, `0 unsafe`, native + freestanding `wasm32-unknown-unknown`).
+> **Install (Blood `v0.0.26`):** `blood pkg add github:Blood-Libs/sqids@v0.1.0` · Pure Blood (`caps: []`, `0 unsafe`, native + freestanding `wasm32-unknown-unknown`).
 <!-- blood-libs:install:end -->
 
 Clean-room, zero-allocation **Sqids short unique ID library** in pure **Blood `v0.0.26`**
@@ -119,6 +119,27 @@ assert count == 1u64 && dec_buf[0u64] == 4_572_721u64
   when passed in a custom blocklist.
 - `decode_into(id, mut out)` writes at most `out.len()` decoded integers; callers decoding
   unbounded tuples should use `decode` / `decode_bytes`.
+
+<!-- blood-libs:benchmarks:start -->
+## Benchmarks (Blood `v0.0.26` / pkg `v0.1.0` vs Rust `1.101`)
+
+Measured on Linux x86_64 (AMD Ryzen 9 9950X3D, Ubuntu 24.04 Docker, Clang 18.1.3, LLD/`wasm-ld` 18.1.3, `rustc 1.101.0`, Node.js v22.24.0 V8, `wasm-opt` 108, `gzip -9 -n`) against `sqids` 0.4.2 using identical fixtures, identical FNV-1a 64-bit output checksums (`3852831111394397275`), ABBA interleaving, and `5×` liveness gates. Full harness and all 290 libraries: [`Blood-Libs/benchmarks`](https://github.com/Blood-Libs/benchmarks).
+
+**Workload:** 285-sqids Benchmark Workload (Deterministic Multi-Profile Sqids Encode + Blocklist + Decode)
+
+| Metric | Blood `v0.0.26` (`0 unsafe`) | Rust `1.101` (`lto=fat`) | Comparison |
+|---|---:|---:|---|
+| **Native x86_64 speed** (median, 15 ABBA) | 10.293 ms/call | 36.674 ms/call | **Blood 3.56× faster** |
+| **Native Peak RSS** (`/usr/bin/time -v`) | 1892 KiB | 2152 KiB | -12% |
+| **Native ELF binary** (stripped release) | 168.6 KiB | 396.4 KiB | -57% |
+| **Release build time** (cold) | 1.3s | 5.3s | 4.1× faster Blood build |
+| **WASM32 speed** (Node V8, 0 host imports) | 10.078 ms/call | 81.544 ms/call | **Blood 8.09× faster** |
+| **WASM32 `speed` size** (raw / `gzip -9 -n`) | 25.5 KiB / **10.6 KiB** | 145.3 KiB / 63.5 KiB | -83% gzip |
+| **WASM32 `size + wasm-opt -Oz`** (raw / gz) | 20.0 KiB / **9.0 KiB** | 109.3 KiB / 49.6 KiB | -82% gzip |
+| **Native LLVM test suite** (`--engine native`) | `ok listed=0 picked=63 executed=63 passed=63 failed=0 skipped=0 refused=0` (0.73s) | — | 0 failed, 0 refused |
+
+> **Honest note:** **Blood is 3.56× faster natively** (`10.293 ms` vs `36.674 ms`) and **Blood is 8.09× faster in WASM32** (-82% `Oz` gz), with `0 unsafe`, `caps: []`, -57% native ELF, and -12% Peak RSS.
+<!-- blood-libs:benchmarks:end -->
 
 ## Credits & License
 
