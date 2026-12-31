@@ -1,0 +1,459 @@
+/// Zero-allocation blocklist matching and official default blocklist helpers.
+///
+/// Implements the exact `sqids 0.4.2` blocklist specification (`is_blocked_id`):
+/// 1. Blocklist words are lowercased and filtered at build time to length >= 3
+///    and characters present in the lowercased alphabet.
+/// 2. Words of length 3 match **only** by exact case-insensitive equality
+///    (and therefore only when `id.len() == 3`).
+/// 3. Words of length >= 4 containing an ASCII digit (`'0'..='9'`) match **only**
+///    as a case-insensitive prefix (`starts_with`) or suffix (`ends_with`).
+/// 4. Words of length >= 4 without ASCII digits match as any case-insensitive
+///    substring (`contains`).
+///
+/// For the 560-word default blocklist, all matching runs in zero heap allocations
+/// directly over compact static digram tables (`blocklist_tables.blood`):
+/// - Bucket A (7 len-3 words): single packed 24-bit integer comparison.
+/// - Bucket B (358 digit words): O(1) 2-char prefix & suffix digram lookup.
+/// - Bucket C (195 letter-only words): maximal `'a'..='z'` run skip (`< 4` skipped
+///   in O(1)) + O(1) 2-letter digram lookup with 4-byte fast rejection.
+namespace sqids
+
+@inline(always)
+priv fn read_u16_le(b: [u8], at: u64) -> u64 {
+    b[at].to_u64() | (b[at + 1u64].to_u64() << 8u64)
+}
+
+@inline(always)
+priv fn idx28_lower(lc: u8) -> u64 {
+    if lc >= 0x61u8 && lc <= 0x7Au8 {
+        (lc - 0x61u8).to_u64()
+    } else if lc == 0x30u8 {
+        26u64
+    } else if lc == 0x31u8 {
+        27u64
+    } else {
+        255u64
+    }
+}
+
+/// Check whether every byte of `buf[start..start + len]` belongs to `alpha_mask`.
+/// Only called when the active alphabet omits one or more of the 28 default
+/// blocklist characters (`alpha_mask != ALL_DEFAULT_CHARS_MASK`).
+priv fn default_word_in_mask(buf: [u8], start: u64, len: u64, alpha_mask: u32) -> bool {
+    let i: u64 = 0u64
+    while i < len {
+        let bit: u64 = idx28_lower(buf[start + i])
+        if bit >= 28u64 || ((alpha_mask >> bit.to_u32()) & 1u32) == 0u32 {
+            return false
+        }
+        i += 1u64
+    }
+    true
+}
+
+/// Zero-allocation check against the complete 560-word official default blocklist.
+priv fn is_blocked_default(id: [u8], alpha_mask: u32) -> bool {
+    let n: u64 = id.len()
+    if n < 3u64 {
+        return false
+    }
+
+    // Bucket A: 7 length-3 words ('ass', 'cum', 'fag', 'g00', 'g0o', 'go0', 'goo').
+    if n == 3u64 {
+        let c0: u8 = ascii_lower_byte(id[0u64])
+        let c1: u8 = ascii_lower_byte(id[1u64])
+        let c2: u8 = ascii_lower_byte(id[2u64])
+        let k: u32 = (c0.to_u32() << 16u32) | (c1.to_u32() << 8u32) | c2.to_u32()
+        let hit: bool = k == 0x617373u32
+            || k == 0x63756Du32
+            || k == 0x666167u32
+            || k == 0x673030u32
+            || k == 0x67306Fu32
+            || k == 0x676F30u32
+            || k == 0x676F6Fu32
+        if !hit {
+            return false
+        }
+        if alpha_mask == ALL_DEFAULT_CHARS_MASK {
+            return true
+        }
+        let b0: u64 = idx28_lower(c0)
+        let b1: u64 = idx28_lower(c1)
+        let b2: u64 = idx28_lower(c2)
+        return b0 < 28u64
+            && b1 < 28u64
+            && b2 < 28u64
+            && ((alpha_mask >> b0.to_u32()) & 1u32) != 0u32
+            && ((alpha_mask >> b1.to_u32()) & 1u32) != 0u32
+            && ((alpha_mask >> b2.to_u32()) & 1u32) != 0u32
+    }
+
+    // Bucket B (prefix): 358 digit-containing words checked via O(1) 2-char prefix digram.
+    let p0: u64 = idx28_lower(ascii_lower_byte(id[0u64]))
+    if p0 < 28u64 {
+        let p1: u64 = idx28_lower(ascii_lower_byte(id[1u64]))
+        if p1 < 28u64 {
+            let slot: u64 = p0 * 28u64 + p1
+            let off: u64 = read_u16_le(BL_B_PRE_OFF, slot * 2u64)
+            let end: u64 = read_u16_le(BL_B_PRE_OFF, (slot + 1u64) * 2u64)
+            if off < end {
+                let c2: u8 = ascii_lower_byte(id[2u64])
+                while off < end {
+                    let wlen: u64 = BL_B_WORDS[off].to_u64()
+                    let ws: u64 = off + 1u64
+                    off = ws + wlen
+                    if wlen <= n && BL_B_WORDS[ws + 2u64] == c2 {
+                        let k: u64 = 3u64
+                        let eq: bool = true
+                        while k < wlen {
+                            if ascii_lower_byte(id[k]) != BL_B_WORDS[ws + k] {
+                                eq = false
+                                break
+                            }
+                            k += 1u64
+                        }
+                        if eq {
+                            if alpha_mask == ALL_DEFAULT_CHARS_MASK
+                                || default_word_in_mask(BL_B_WORDS, ws, wlen, alpha_mask)
+                            {
+                                return true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Bucket B (suffix): 358 digit-containing words checked via O(1) 2-char suffix digram.
+    let s0: u64 = idx28_lower(ascii_lower_byte(id[n - 2u64]))
+    if s0 < 28u64 {
+        let s1: u64 = idx28_lower(ascii_lower_byte(id[n - 1u64]))
+        if s1 < 28u64 {
+            let slot: u64 = s0 * 28u64 + s1
+            let pi: u64 = read_u16_le(BL_B_SUF_OFF, slot * 2u64)
+            let pend: u64 = read_u16_le(BL_B_SUF_OFF, (slot + 1u64) * 2u64)
+            if pi < pend {
+                let c_prev: u8 = ascii_lower_byte(id[n - 3u64])
+                while pi < pend {
+                    let woff: u64 = read_u16_le(BL_B_SUF_PTR, pi * 2u64)
+                    pi += 1u64
+                    let wlen: u64 = BL_B_WORDS[woff].to_u64()
+                    let ws: u64 = woff + 1u64
+                    if wlen <= n && BL_B_WORDS[ws + wlen - 3u64] == c_prev {
+                        let base: u64 = n - wlen
+                        let k: u64 = 0u64
+                        let limit: u64 = wlen - 3u64
+                        let eq: bool = true
+                        while k < limit {
+                            if ascii_lower_byte(id[base + k]) != BL_B_WORDS[ws + k] {
+                                eq = false
+                                break
+                            }
+                            k += 1u64
+                        }
+                        if eq {
+                            if alpha_mask == ALL_DEFAULT_CHARS_MASK
+                                || default_word_in_mask(BL_B_WORDS, ws, wlen, alpha_mask)
+                            {
+                                return true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Bucket C (substring): 195 pure-letter words (`len >= 4`, `'a'..='z'` only).
+    // Skip any maximal run of ASCII letters shorter than 4 bytes in O(1).
+    let i: u64 = 0u64
+    while i < n {
+        let lc0: u8 = id[i] | 0x20u8
+        if lc0 < 0x61u8 || lc0 > 0x7Au8 {
+            i += 1u64
+            continue
+        }
+        let run_start: u64 = i
+        i += 1u64
+        while i < n {
+            let lci: u8 = id[i] | 0x20u8
+            if lci < 0x61u8 || lci > 0x7Au8 {
+                break
+            }
+            i += 1u64
+        }
+        let run_end: u64 = i
+        if run_end - run_start < 4u64 {
+            continue
+        }
+
+        let p: u64 = run_start
+        let max_p: u64 = run_end - 4u64
+        while p <= max_p {
+            let rem: u64 = run_end - p
+            let a0: u64 = ((id[p] | 0x20u8) - 0x61u8).to_u64()
+            let a1: u64 = ((id[p + 1u64] | 0x20u8) - 0x61u8).to_u64()
+            let slot: u64 = a0 * 26u64 + a1
+            let off: u64 = read_u16_le(BL_C_OFF, slot * 2u64)
+            let end: u64 = read_u16_le(BL_C_OFF, (slot + 1u64) * 2u64)
+            if off < end {
+                let c2: u8 = id[p + 2u64] | 0x20u8
+                let c3: u8 = id[p + 3u64] | 0x20u8
+                while off < end {
+                    let wlen: u64 = BL_C_WORDS[off].to_u64()
+                    let ws: u64 = off + 1u64
+                    off = ws + wlen
+                    if wlen <= rem && BL_C_WORDS[ws + 2u64] == c2 && BL_C_WORDS[ws + 3u64] == c3 {
+                        let k: u64 = 4u64
+                        let eq: bool = true
+                        while k < wlen {
+                            if (id[p + k] | 0x20u8) != BL_C_WORDS[ws + k] {
+                                eq = false
+                                break
+                            }
+                            k += 1u64
+                        }
+                        if eq {
+                            if alpha_mask == ALL_DEFAULT_CHARS_MASK
+                                || default_word_in_mask(BL_C_WORDS, ws, wlen, alpha_mask)
+                            {
+                                return true
+                            }
+                        }
+                    }
+                }
+            }
+            p += 1u64
+        }
+    }
+
+    false
+}
+
+// ---------------------------------------------------------------------------
+// Custom Blocklist Filtering & Zero-Alloc Matching
+// ---------------------------------------------------------------------------
+
+/// Filter custom blocklist words against `sq`'s lowercased alphabet and pack them
+/// into flat zero-alloc-queryable buckets (exact len-3, digit-words, substring-words).
+priv fn populate_custom_blocklist(mut sq: Sqids, words: [str]) {
+    let n_words: u64 = words.len()
+    let wi: u64 = 0u64
+    while wi < n_words {
+        let w: [u8] = words[wi]
+        let wlen: u64 = w.len()
+        if wlen >= 3u64 && wlen <= 65535u64 {
+            let ok: bool = true
+            let has_digit: bool = false
+            let bi: u64 = 0u64
+            while bi < wlen {
+                let c: u8 = w[bi]
+                if c >= 0x80u8 {
+                    ok = false
+                    break
+                }
+                let lc: u8 = ascii_lower_byte(c)
+                if !mask_has(sq.lower_mask_lo, sq.lower_mask_hi, lc) {
+                    ok = false
+                    break
+                }
+                if is_ascii_digit_byte(lc) {
+                    has_digit = true
+                }
+                bi += 1u64
+            }
+
+            if ok {
+                if wlen == 3u64 {
+                    let key: u32 = (ascii_lower_byte(w[0u64]).to_u32() << 16u32)
+                        | (ascii_lower_byte(w[1u64]).to_u32() << 8u32)
+                        | ascii_lower_byte(w[2u64]).to_u32()
+                    if !sq.custom_exact3.contains(key) {
+                        sq.custom_exact3.push(key)
+                        sq.custom_word_count += 1u64
+                    }
+                } else if has_digit {
+                    sq.custom_digit_words.push((wlen & 0xFFu64).to_u8())
+                    sq.custom_digit_words.push(((wlen >> 8u64) & 0xFFu64).to_u8())
+                    let j: u64 = 0u64
+                    while j < wlen {
+                        sq.custom_digit_words.push(ascii_lower_byte(w[j]))
+                        j += 1u64
+                    }
+                    sq.custom_word_count += 1u64
+                } else {
+                    let f0: u8 = ascii_lower_byte(w[0u64])
+                    sq.custom_sub_first_lo = mask_set_lo(sq.custom_sub_first_lo, f0)
+                    sq.custom_sub_first_hi = mask_set_hi(sq.custom_sub_first_hi, f0)
+                    sq.custom_sub_words.push((wlen & 0xFFu64).to_u8())
+                    sq.custom_sub_words.push(((wlen >> 8u64) & 0xFFu64).to_u8())
+                    let j: u64 = 0u64
+                    while j < wlen {
+                        sq.custom_sub_words.push(ascii_lower_byte(w[j]))
+                        j += 1u64
+                    }
+                    sq.custom_word_count += 1u64
+                }
+            }
+        }
+        wi += 1u64
+    }
+
+    if sq.custom_word_count == 0u64 {
+        sq.blocklist_mode = .Empty
+    }
+}
+
+priv fn match_ci_at(id: [u8], id_off: u64, word_buf: [u8], w_off: u64, wlen: u64) -> bool {
+    let k: u64 = 0u64
+    while k < wlen {
+        if ascii_lower_byte(id[id_off + k]) != word_buf[w_off + k] {
+            return false
+        }
+        k += 1u64
+    }
+    true
+}
+
+/// Zero-allocation check against a custom filtered blocklist.
+priv fn is_blocked_custom(s: Sqids, id: [u8]) -> bool {
+    let n: u64 = id.len()
+    if n < 3u64 {
+        return false
+    }
+
+    // Rule 1: length-3 exact match only.
+    if n == 3u64 {
+        let key: u32 = (ascii_lower_byte(id[0u64]).to_u32() << 16u32)
+            | (ascii_lower_byte(id[1u64]).to_u32() << 8u32)
+            | ascii_lower_byte(id[2u64]).to_u32()
+        let e_len: u64 = s.custom_exact3.len()
+        let ei: u64 = 0u64
+        while ei < e_len {
+            if s.custom_exact3[ei] == key {
+                return true
+            }
+            ei += 1u64
+        }
+        return false
+    }
+
+    // Rule 2: digit-containing words (len >= 4) match prefix or suffix only.
+    let d_bytes: [u8] = s.custom_digit_words.view_of()
+    let d_len: u64 = d_bytes.len()
+    let pos: u64 = 0u64
+    while pos < d_len {
+        let wlen: u64 = read_u16_le(d_bytes, pos)
+        let ws: u64 = pos + 2u64
+        pos = ws + wlen
+        if wlen <= n {
+            if match_ci_at(id, 0u64, d_bytes, ws, wlen)
+                || match_ci_at(id, n - wlen, d_bytes, ws, wlen)
+            {
+                return true
+            }
+        }
+    }
+
+    // Rule 3: digit-free words (len >= 4) match any substring.
+    let sub_bytes: [u8] = s.custom_sub_words.view_of()
+    let sub_len: u64 = sub_bytes.len()
+    if sub_len == 0u64 {
+        return false
+    }
+
+    // Fast pre-filter: verify at least one byte in `id[0..n - 3]` can start a word.
+    let has_candidate: bool = false
+    let ci: u64 = 0u64
+    let max_start: u64 = n - 4u64
+    while ci <= max_start {
+        if mask_has(s.custom_sub_first_lo, s.custom_sub_first_hi, ascii_lower_byte(id[ci])) {
+            has_candidate = true
+            break
+        }
+        ci += 1u64
+    }
+    if !has_candidate {
+        return false
+    }
+
+    let spos: u64 = 0u64
+    while spos < sub_len {
+        let wlen: u64 = read_u16_le(sub_bytes, spos)
+        let ws: u64 = spos + 2u64
+        spos = ws + wlen
+        if wlen <= n {
+            let first: u8 = sub_bytes[ws]
+            let p: u64 = 0u64
+            let limit: u64 = n - wlen
+            while p <= limit {
+                if ascii_lower_byte(id[p]) == first
+                    && match_ci_at(id, p + 1u64, sub_bytes, ws + 1u64, wlen - 1u64)
+                {
+                    return true
+                }
+                p += 1u64
+            }
+        }
+    }
+
+    false
+}
+
+// ---------------------------------------------------------------------------
+// Public Blocklist API
+// ---------------------------------------------------------------------------
+
+/// Return `true` if raw ID bytes `id` are rejected by `s`'s active blocklist.
+/// Performs zero heap allocations (`@budget(max_heap_allocs: 0)`).
+pub fn Sqids.is_blocked_bytes(s: Sqids, id: [u8]) -> bool {
+    match s.blocklist_mode {
+        .Empty => false,
+        .Default => is_blocked_default(id, s.default_alpha_mask),
+        .Custom => is_blocked_custom(s, id),
+    }
+}
+
+/// Return `true` if `id` is rejected by `s`'s active blocklist.
+pub fn Sqids.is_blocked(s: Sqids, id: str) -> bool {
+    s.is_blocked_bytes(id)
+}
+
+/// Return a newly allocated sorted vector containing all `560` words of the
+/// official `sqids 0.4.2` default blocklist.
+pub fn default_blocklist() -> Vec<str> {
+    let out: Vec<str> = Vec.with_capacity(DEFAULT_BLOCKLIST_LEN)
+
+    // Bucket A (7 len-3 words)
+    out.push("ass")
+    out.push("cum")
+    out.push("fag")
+    out.push("g00")
+    out.push("g0o")
+    out.push("go0")
+    out.push("goo")
+
+    // Bucket B (358 words)
+    let bp: u64 = 0u64
+    let bn: u64 = BL_B_WORDS.len()
+    while bp < bn {
+        let wlen: u64 = BL_B_WORDS[bp].to_u64()
+        let ws: u64 = bp + 1u64
+        bp = ws + wlen
+        out.push(ascii_bytes_to_str(BL_B_WORDS[ws..bp]))
+    }
+
+    // Bucket C (195 words)
+    let cp: u64 = 0u64
+    let cn: u64 = BL_C_WORDS.len()
+    while cp < cn {
+        let wlen: u64 = BL_C_WORDS[cp].to_u64()
+        let ws: u64 = cp + 1u64
+        cp = ws + wlen
+        out.push(ascii_bytes_to_str(BL_C_WORDS[ws..cp]))
+    }
+
+    out.sort()
+    move out
+}

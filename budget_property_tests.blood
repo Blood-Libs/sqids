@@ -1,0 +1,431 @@
+/// Zero-allocation `@budget(max_heap_allocs: 0)` proofs, `std.Tape` property
+/// tests, and zero-trap fuzz suites for `sqids`.
+namespace sqids
+
+// ===========================================================================
+// 1. `@budget(max_heap_allocs: 0)` Zero-Allocation Proofs
+// ===========================================================================
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_construction() -> u64 fails { SqidsError } {
+    let s0: Sqids = Sqids.default()
+    let s1: Sqids = Sqids.with_min_length(8u8)
+    let s2: Sqids = Sqids.from_parts("0123456789abcdef", 4u8, true)?
+    let s3: Sqids = Sqids.from_parts(
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_",
+        12u8,
+        false,
+    )?
+    s0.alphabet_len() + s1.alphabet_len() + s2.alphabet_len() + s3.alphabet_len()
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_encode_into_default_blocklist() -> u64 fails { SqidsError } {
+    let s0: Sqids = Sqids.default()
+    let s8: Sqids = Sqids.with_min_length(8u8)
+    let s62: Sqids = Sqids.with_min_length(62u8)
+    let out: [u8; 128] = [0u8; 128]
+
+    let n1: u64 = s0.encode_one_into(1u64, mut out)?
+    assert std.bytes.eq(out[0u64..n1], "Uk")
+
+    // Triggers DEFAULT_BLOCKLIST collision ("aho1e" -> "JExTR") with zero heap allocs!
+    let n2: u64 = s0.encode_one_into(4_572_721u64, mut out)?
+    assert std.bytes.eq(out[0u64..n2], "JExTR")
+
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let n3: u64 = s0.encode_into(nums, mut out)?
+    assert std.bytes.eq(out[0u64..n3], "86Rf07")
+
+    let n4: u64 = s8.encode_into(nums, mut out)?
+    assert std.bytes.eq(out[0u64..n4], "86Rf07xd")
+
+    let n5: u64 = s62.encode_into(nums, mut out)?
+    assert n5 == 62u64
+
+    let big: [u64; 3] = [0u64, 9_007_199_254_740_991u64, std.u64.MAX]
+    let n6: u64 = s0.encode_into(big, mut out)?
+    n1 + n2 + n3 + n4 + n5 + n6
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_decode_into() -> u64 {
+    let s: Sqids = Sqids.default()
+    let out: [u64; 8] = [0u64; 8]
+
+    let c1: u64 = s.decode_into("86Rf07", mut out)
+    assert c1 == 3u64 && out[0u64] == 1u64 && out[1u64] == 2u64 && out[2u64] == 3u64
+
+    let c2: u64 = s.decode_into(
+        "86Rf07xd4zBmiJXQG6otHEbew02c3PWsUOLZxADhCpKj7aVFv9I8RquYrNlSTM",
+        mut out,
+    )
+    assert c2 == 3u64 && out[0u64] == 1u64 && out[1u64] == 2u64 && out[2u64] == 3u64
+
+    assert s.decode_one_bytes("JExTR") == .Some(4_572_721u64)
+    assert s.decode_one_bytes("ABARpJzdz9") == .Some(9_007_199_254_740_991u64)
+    assert s.decode_into("0J4AEXRN106Z0", mut out) == 0u64
+    assert s.decode_into("bad*char", mut out) == 0u64
+    assert s.decode_into("", mut out) == 0u64
+    c1 + c2
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_is_blocked_default() -> u64 fails { SqidsError } {
+    let s: Sqids = Sqids.default()
+    let hex: Sqids = Sqids.from_parts("0123456789abcdef", 0u8, true)?
+    let hits: u64 = 0u64
+    if s.is_blocked_bytes("ass") { hits += 1u64 }
+    if s.is_blocked_bytes("G0O") { hits += 1u64 }
+    if s.is_blocked_bytes("aho1eXYZ") { hits += 1u64 }
+    if s.is_blocked_bytes("XYZ0rgasm") { hits += 1u64 }
+    if s.is_blocked_bytes("99FUCK88") { hits += 1u64 }
+    if hex.is_blocked_bytes("99caca88") { hits += 1u64 }
+    assert !s.is_blocked_bytes("86Rf07")
+    assert !s.is_blocked_bytes("Xaho1eY")
+    assert !s.is_blocked_bytes("assX")
+    assert !hex.is_blocked_bytes("fuck")
+    hits
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_custom_blocklist_encode_decode(s: Sqids) -> u64 fails { SqidsError } {
+    let out: [u8; 64] = [0u8; 64]
+    let dec: [u64; 4] = [0u64; 4]
+    let nums: [u64; 2] = [1_000_000u64, 2_000_000u64]
+    let n: u64 = s.encode_into(nums, mut out)?
+    assert std.bytes.eq(out[0u64..n], "1aYeB7bRUt")
+    assert !s.is_blocked_bytes(out[0u64..n])
+    assert s.is_blocked_bytes("4rBHfOiqd3")
+    let dn: u64 = s.decode_into(out[0u64..n], mut dec)
+    assert dn == 2u64 && dec[0u64] == 1_000_000u64 && dec[1u64] == 2_000_000u64
+    n + dn
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_full_pipeline_three_profiles() -> u64 fails { SqidsError } {
+    let p0: Sqids = Sqids.default()
+    let p1: Sqids = Sqids.with_min_length(8u8)
+    let p2: Sqids = Sqids.from_parts(
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_",
+        0u8,
+        true,
+    )?
+    let out: [u8; 128] = [0u8; 128]
+    let dec: [u64; 6] = [0u64; 6]
+    let tuple: [u64; 4] = [0u64, 42u64, 4_572_721u64, std.u64.MAX]
+
+    let l0: u64 = p0.encode_into(tuple, mut out)?
+    assert p0.decode_into(out[0u64..l0], mut dec) == 4u64
+    assert dec[3u64] == std.u64.MAX
+
+    let l1: u64 = p1.encode_into(tuple, mut out)?
+    assert l1 >= 8u64 && p1.decode_into(out[0u64..l1], mut dec) == 4u64
+    assert dec[2u64] == 4_572_721u64
+
+    let l2: u64 = p2.encode_into(tuple, mut out)?
+    assert p2.decode_into(out[0u64..l2], mut dec) == 4u64
+    assert dec[0u64] == 0u64 && dec[3u64] == std.u64.MAX
+    l0 + l1 + l2
+}
+
+test "budget_zero_alloc_construction" {
+    assert proof_zero_alloc_construction()? == 204u64
+}
+
+test "budget_zero_alloc_encode_into_default_blocklist" {
+    assert proof_zero_alloc_encode_into_default_blocklist()? > 80u64
+}
+
+test "budget_zero_alloc_decode_into" {
+    assert proof_zero_alloc_decode_into() == 6u64
+}
+
+test "budget_zero_alloc_is_blocked_default" {
+    assert proof_zero_alloc_is_blocked_default()? == 6u64
+}
+
+test "budget_zero_alloc_custom_blocklist_encode_decode" {
+    let bl: [str; 5] = ["JSwXFaosAN", "OCjV9JK64o", "rBHf", "79SM", "7tE6"]
+    let s: Sqids = Sqids.builder().blocklist(bl).build()?
+    assert proof_zero_alloc_custom_blocklist_encode_decode(s)? == 12u64
+}
+
+test "budget_zero_alloc_full_pipeline_three_profiles" {
+    assert proof_zero_alloc_full_pipeline_three_profiles()? > 40u64
+}
+
+// ===========================================================================
+// 2. `std.Tape` Property Tests
+// ===========================================================================
+
+priv fn draw_number(mut t: std.Tape) -> u64 {
+    let kind: u64 = t.pick(5u64)
+    if kind == 0u64 {
+        t.pick(256u64)
+    } else if kind == 1u64 {
+        t.pick(10_000_000u64)
+    } else if kind == 2u64 {
+        t.pick(4_294_967_296u64)
+    } else if kind == 3u64 {
+        let hi: u64 = t.pick(4_294_967_296u64)
+        let lo: u64 = t.pick(4_294_967_296u64)
+        (hi << 32u64) | lo
+    } else {
+        std.u64.MAX - t.pick(1024u64)
+    }
+}
+
+test "prop_round_trip_default_alphabet" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let s: Sqids = Sqids.default()
+    let count: u64 = 1u64 + t.pick(6u64)
+    let nums: Vec<u64> = Vec.with_capacity(count)
+    let i: u64 = 0u64
+    while i < count {
+        nums.push(draw_number(mut t))
+        i += 1u64
+    }
+
+    let id: str = s.encode(nums.view_of())?
+    assert !id.is_empty()
+    assert !s.is_blocked(id)
+    assert s.is_canonical(id)
+    let dec: Vec<u64> = s.decode(id)
+    assert dec.len() == count
+    let j: u64 = 0u64
+    while j < count {
+        assert dec[j] == nums[j]
+        j += 1u64
+    }
+}
+
+test "prop_round_trip_min_length_invariant" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let ml: u8 = t.pick(96u64).to_u8()
+    let s: Sqids = Sqids.with_min_length(ml)
+    let count: u64 = 1u64 + t.pick(5u64)
+    let nums: Vec<u64> = Vec.with_capacity(count)
+    let i: u64 = 0u64
+    while i < count {
+        nums.push(draw_number(mut t))
+        i += 1u64
+    }
+
+    let id: str = s.encode(nums.view_of())?
+    assert id.len() >= ml.to_u64()
+    assert !s.is_blocked(id)
+    let dec: Vec<u64> = s.decode(id)
+    assert dec.len() == count
+    let j: u64 = 0u64
+    while j < count {
+        assert dec[j] == nums[j]
+        j += 1u64
+    }
+}
+
+test "prop_round_trip_custom_alphabets" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let alphabets: [str; 5] = [
+        "abc",
+        "0123456789abcdef",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_",
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_+",
+    ]
+    let a: str = alphabets[t.pick(5u64)]
+    let ml: u8 = t.pick(24u64).to_u8()
+    let s: Sqids = Sqids.builder().alphabet(a).min_length(ml).build()?
+
+    let count: u64 = 1u64 + t.pick(4u64)
+    let nums: Vec<u64> = Vec.with_capacity(count)
+    let i: u64 = 0u64
+    while i < count {
+        // Keep alphabet="abc" (base 2) compact while still testing large values
+        let v: u64 = if a.len() == 3u64 { t.pick(65536u64) } else { draw_number(mut t) }
+        nums.push(v)
+        i += 1u64
+    }
+
+    let id: str = s.encode(nums.view_of())?
+    assert id.len() >= ml.to_u64()
+    assert !s.is_blocked(id)
+    let dec: Vec<u64> = s.decode(id)
+    assert dec.len() == count
+    let j: u64 = 0u64
+    while j < count {
+        assert dec[j] == nums[j]
+        j += 1u64
+    }
+}
+
+test "prop_zero_alloc_api_equals_owned_api" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let ml: u8 = t.pick(32u64).to_u8()
+    let s: Sqids = Sqids.with_min_length(ml)
+    let count: u64 = 1u64 + t.pick(6u64)
+    let nums: [u64; 6] = [0u64; 6]
+    let i: u64 = 0u64
+    while i < count {
+        nums[i] = draw_number(mut t)
+        i += 1u64
+    }
+
+    let owned_id: str = s.encode(nums[0u64..count])?
+    let buf: [u8; 160] = [0u8; 160]
+    let n: u64 = s.encode_into(nums[0u64..count], mut buf)?
+    assert std.bytes.eq(buf[0u64..n], owned_id)
+
+    let owned_dec: Vec<u64> = s.decode(owned_id)
+    let dec_buf: [u64; 8] = [0u64; 8]
+    let dn: u64 = s.decode_into(buf[0u64..n], mut dec_buf)
+    assert dn == count
+    assert owned_dec.len() == count
+    let j: u64 = 0u64
+    while j < count {
+        assert dec_buf[j] == nums[j]
+        assert owned_dec[j] == nums[j]
+        j += 1u64
+    }
+}
+
+test "prop_blocklist_case_invariance" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let s: Sqids = Sqids.default()
+    let alpha: [u8] = DEFAULT_ALPHABET
+    let n: u64 = t.pick(20u64)
+    let b1: Vec<u8> = Vec.with_capacity(n)
+    let b2: Vec<u8> = Vec.with_capacity(n)
+    let i: u64 = 0u64
+    while i < n {
+        let c: u8 = alpha[t.pick(62u64)]
+        b1.push(c)
+        // Flip ASCII letter case
+        let flipped: u8 = if c >= 0x61u8 && c <= 0x7Au8 {
+            c - 0x20u8
+        } else if c >= 0x41u8 && c <= 0x5Au8 {
+            c + 0x20u8
+        } else {
+            c
+        }
+        b2.push(flipped)
+        i += 1u64
+    }
+    assert s.is_blocked_bytes(b1.view_of()) == s.is_blocked_bytes(b2.view_of())
+    if n < 3u64 {
+        assert !s.is_blocked_bytes(b1.view_of())
+    }
+}
+
+test "prop_injective_distinct_pairs" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let s: Sqids = Sqids.default()
+    let a: u64 = draw_number(mut t)
+    let b: u64 = draw_number(mut t)
+    let id_a: str = s.encode_one(a)?
+    let id_b: str = s.encode_one(b)?
+    if a != b {
+        assert id_a != id_b
+    } else {
+        assert id_a == id_b
+    }
+}
+
+// ===========================================================================
+// 3. Zero-Trap Fuzz Suites
+// ===========================================================================
+
+test "fuzz_decode_arbitrary_bytes_no_trap" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let s: Sqids = Sqids.default()
+    let n: u64 = t.pick(80u64)
+    let raw: Vec<u8> = Vec.with_capacity(n)
+    let i: u64 = 0u64
+    while i < n {
+        // Half from valid alphabet, half arbitrary 0..255 bytes
+        let b: u8 = if t.pick(2u64) == 0u64 {
+            DEFAULT_ALPHABET.byte(t.pick(62u64))
+        } else {
+            t.pick(256u64).to_u8()
+        }
+        raw.push(b)
+        i += 1u64
+    }
+
+    let dec_buf: [u64; 16] = [0u64; 16]
+    let k: u64 = s.decode_into(raw.view_of(), mut dec_buf)
+    let full: Vec<u64> = s.decode_bytes(raw.view_of())
+    let expected_k: u64 = if full.len() < 16u64 { full.len() } else { 16u64 }
+    assert k == expected_k
+    let j: u64 = 0u64
+    while j < k {
+        assert dec_buf[j] == full[j]
+        j += 1u64
+    }
+
+    let one: Option<u64> = s.decode_one_bytes(raw.view_of())
+    if full.len() == 1u64 {
+        assert one == .Some(full[0u64])
+    } else {
+        assert one == .None
+    }
+
+    let _ = s.is_canonical_bytes(raw.view_of())
+}
+
+test "fuzz_is_blocked_arbitrary_bytes_no_trap" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let s_def: Sqids = Sqids.default()
+    let s_hex: Sqids = Sqids.from_parts("0123456789abcdef", 0u8, true)?
+    let s_emp: Sqids = Sqids.builder().empty_blocklist().build()?
+    let s_cus: Sqids = Sqids.builder().blocklist(["abc", "x1y2", "hello"]).build()?
+
+    let n: u64 = t.pick(96u64)
+    let raw: Vec<u8> = Vec.with_capacity(n)
+    let i: u64 = 0u64
+    while i < n {
+        raw.push(t.pick(256u64).to_u8())
+        i += 1u64
+    }
+
+    let _ = s_def.is_blocked_bytes(raw.view_of())
+    let _ = s_hex.is_blocked_bytes(raw.view_of())
+    assert !s_emp.is_blocked_bytes(raw.view_of())
+    let _ = s_cus.is_blocked_bytes(raw.view_of())
+}
+
+test "fuzz_from_parts_arbitrary_alphabet_no_trap" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let n: u64 = t.pick(140u64)
+    let raw: Vec<u8> = Vec.with_capacity(n)
+    let i: u64 = 0u64
+    let has_non_ascii: bool = false
+    while i < n {
+        let b: u8 = t.pick(160u64).to_u8()
+        if b >= 0x80u8 {
+            has_non_ascii = true
+        }
+        raw.push(b)
+        i += 1u64
+    }
+    let res: Result<Sqids, SqidsError> = try Sqids.from_parts(raw.view_of(), 0u8, true)
+    match res {
+        .Ok(s) => {
+            assert !has_non_ascii && n >= 3u64 && n <= 128u64
+            assert s.alphabet_len() == n
+            let out: [u8; 256] = [0u8; 256]
+            let dec: [u64; 4] = [0u64; 4]
+            let nums: [u64; 2] = [0u64, 7u64]
+            let enc: Result<u64, SqidsError> = try s.encode_into(nums, mut out)
+            assert enc is .Ok(_) || enc is .Err(.BlocklistMaxAttempts)
+            if enc is .Ok(wrote) {
+                let dn: u64 = s.decode_into(out[0u64..wrote], mut dec)
+                assert dn == 2u64 && dec[0u64] == 0u64 && dec[1u64] == 7u64
+            }
+        },
+        .Err(.AlphabetMultibyteCharacters) => assert has_non_ascii,
+        .Err(.AlphabetLength) => assert !has_non_ascii && n < 3u64,
+        .Err(.AlphabetUniqueCharacters) => assert !has_non_ascii && n >= 3u64,
+        .Err(_) => assert false,
+    }
+}

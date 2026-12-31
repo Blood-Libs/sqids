@@ -1,0 +1,446 @@
+/// Core types, constants, errors, and builder for `sqids`.
+///
+/// Full semantic and bit-for-bit parity with `sqids 0.4.2` (`sqids/sqids-rust`, MIT):
+/// - `DEFAULT_ALPHABET` (62 ASCII alphanumeric characters).
+/// - `SqidsError` matching all four upstream error variants plus `BufferTooSmall`
+///   for fixed-buffer zero-allocation encoding (`encode_into`).
+/// - `Sqids` with inline `[u8; 128]` shuffled alphabet and `[u8; 128]` O(1) inverse
+///   lookup table — every valid Sqids alphabet (3..=128 unique 1-byte ASCII chars)
+///   fits inline with zero heap allocation.
+/// - `SqidsBuilder` (`alphabet`, `min_length`, `blocklist`, `empty_blocklist`, `build`)
+///   and zero-alloc `Sqids.default()`, `Sqids.with_min_length()`, `Sqids.from_parts()`.
+namespace sqids
+
+/// Default Sqids alphabet (`62` URL-safe ASCII alphanumeric characters).
+pub const DEFAULT_ALPHABET: str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+/// Sentinel value in `inv_lut` indicating an ASCII byte is not in the alphabet.
+priv const INV_MISSING: u8 = 0xFFu8
+
+// ---------------------------------------------------------------------------
+// Error Type
+// ---------------------------------------------------------------------------
+
+/// Error returned by [[SqidsBuilder.build]], [[Sqids.from_parts]], [[Sqids.encode]],
+/// and [[Sqids.encode_into]].
+@derive(Copy, Eq, Show)
+pub enum SqidsError {
+    /// Alphabet contains a multibyte UTF-8 character (`byte >= 0x80`).
+    AlphabetMultibyteCharacters
+    /// Alphabet has fewer than 3 characters.
+    AlphabetLength
+    /// Alphabet contains duplicate characters.
+    AlphabetUniqueCharacters
+    /// Reached maximum attempts (`alphabet.len()`) to re-generate an unblocked ID.
+    BlocklistMaxAttempts
+    /// Output slice passed to `encode_into` / `encode_one_into` is too small.
+    BufferTooSmall {
+        pub needed: u64
+        pub available: u64
+    }
+}
+
+/// Human-readable error message matching upstream `sqids 0.4.2`.
+pub fn SqidsError.message(e: SqidsError) -> str {
+    match e {
+        .AlphabetMultibyteCharacters => "Alphabet cannot contain multibyte characters",
+        .AlphabetLength => "Alphabet length must be at least 3",
+        .AlphabetUniqueCharacters => "Alphabet must contain unique characters",
+        .BlocklistMaxAttempts => "Reached max attempts to re-generate the ID",
+        .BufferTooSmall { .. } => "Output buffer too small for encoded Sqid",
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Blocklist Mode & Core Generator Struct
+// ---------------------------------------------------------------------------
+
+/// Active blocklist strategy inside a [[Sqids]] instance.
+@derive(Copy, Eq, Show)
+pub enum BlocklistMode {
+    /// Static zero-heap 560-word official `sqids 0.4.2` default blocklist.
+    Default
+    /// Blocklist disabled (empty set).
+    Empty
+    /// Custom user-supplied blocklist filtered against the active alphabet.
+    Custom
+}
+
+/// Deterministic short unique ID generator/decoder (`sqids 0.4.2` parity).
+///
+/// Stores the shuffled alphabet (`3..=128` unique ASCII bytes) and its O(1)
+/// inverse lookup table inline. Instances using the default or empty blocklist
+/// perform **zero heap allocations** on construction, encoding (`encode_into`),
+/// decoding (`decode_into`), and blocklist checks (`is_blocked_bytes`).
+pub struct Sqids {
+    priv alphabet: [u8; 128]
+    priv alpha_len: u64
+    priv inv_lut: [u8; 128]
+    priv lower_mask_lo: u64
+    priv lower_mask_hi: u64
+    priv default_alpha_mask: u32
+    priv min_length_val: u8
+    priv blocklist_mode: BlocklistMode
+    priv custom_exact3: Vec<u32>
+    priv custom_digit_words: Vec<u8>
+    priv custom_sub_words: Vec<u8>
+    priv custom_sub_first_lo: u64
+    priv custom_sub_first_hi: u64
+    priv custom_word_count: u64
+}
+
+/// Length of the active alphabet (`3..=128`).
+@inline(always)
+pub fn Sqids.alphabet_len(s: Sqids) -> u64 {
+    s.alpha_len
+}
+
+/// Configured minimum length of encoded IDs (`0..=255`).
+@inline(always)
+pub fn Sqids.min_length(s: Sqids) -> u8 {
+    s.min_length_val
+}
+
+/// Active blocklist mode (`Default`, `Empty`, or `Custom`).
+@inline(always)
+pub fn Sqids.blocklist_mode(s: Sqids) -> BlocklistMode {
+    s.blocklist_mode
+}
+
+/// Returns the shuffled alphabet bytes as a newly allocated `str`.
+pub fn Sqids.shuffled_alphabet(s: Sqids) -> str {
+    ascii_bytes_to_str(s.alphabet[0u64..s.alpha_len])
+}
+
+/// Convert guaranteed-ASCII bytes (`< 0x80`) into an owned `str` without fallible UTF-8 traps.
+priv fn ascii_bytes_to_str(src: [u8]) -> str {
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(src.len())
+    out.push_bytes(src)
+    out.into_str_lossy()
+}
+
+// ---------------------------------------------------------------------------
+// Internal Helpers for Bitmasks & Alphabet Setup
+// ---------------------------------------------------------------------------
+
+@inline(always)
+priv fn ascii_lower_byte(c: u8) -> u8 {
+    if c >= 0x41u8 && c <= 0x5Au8 { c + 0x20u8 } else { c }
+}
+
+@inline(always)
+priv fn is_ascii_digit_byte(c: u8) -> bool {
+    c >= 0x30u8 && c <= 0x39u8
+}
+
+@inline(always)
+priv fn mask_set_lo(lo: u64, b: u8) -> u64 {
+    if b < 64u8 { lo | (1u64 << b.to_u64()) } else { lo }
+}
+
+@inline(always)
+priv fn mask_set_hi(hi: u64, b: u8) -> u64 {
+    if b >= 64u8 && b < 128u8 { hi | (1u64 << (b - 64u8).to_u64()) } else { hi }
+}
+
+@inline(always)
+priv fn mask_has(lo: u64, hi: u64, b: u8) -> bool {
+    if b < 64u8 {
+        ((lo >> b.to_u64()) & 1u64) != 0u64
+    } else if b < 128u8 {
+        ((hi >> (b - 64u8).to_u64()) & 1u64) != 0u64
+    } else {
+        false
+    }
+}
+
+@inline(always)
+priv fn default_char_bit(lc: u8) -> u64 {
+    if lc >= 0x61u8 && lc <= 0x7Au8 {
+        (lc - 0x61u8).to_u64()
+    } else if lc == 0x30u8 {
+        26u64
+    } else if lc == 0x31u8 {
+        27u64
+    } else {
+        255u64
+    }
+}
+
+/// Core validated zero-alloc initializer for default or empty blocklist.
+priv fn init_sqids_base(
+    raw_alphabet: [u8],
+    min_length: u8,
+    mode: BlocklistMode,
+) -> Sqids fails { SqidsError } {
+    let n: u64 = raw_alphabet.len()
+
+    // Check 1 (upstream order): reject any multibyte UTF-8 byte (`>= 0x80`).
+    let i: u64 = 0u64
+    while i < n {
+        if raw_alphabet[i] >= 0x80u8 {
+            fail .AlphabetMultibyteCharacters
+        }
+        i += 1u64
+    }
+
+    // Check 2 (upstream order): minimum length 3.
+    if n < 3u64 {
+        fail .AlphabetLength
+    }
+
+    // Check 3 (upstream order): every ASCII character must be unique.
+    // Note: since every byte is `< 128`, any `n > 128` is guaranteed to repeat.
+    let seen: [u8; 128] = [0u8; 128]
+    let alpha: [u8; 128] = [0u8; 128]
+    let lo_mask: u64 = 0u64
+    let hi_mask: u64 = 0u64
+    let def_mask: u32 = 0u32
+
+    let k: u64 = 0u64
+    while k < n {
+        let b: u8 = raw_alphabet[k]
+        let bi: u64 = b.to_u64()
+        if seen[bi] != 0u8 {
+            fail .AlphabetUniqueCharacters
+        }
+        seen[bi] = 1u8
+        alpha[k] = b
+
+        let lc: u8 = ascii_lower_byte(b)
+        lo_mask = mask_set_lo(lo_mask, lc)
+        hi_mask = mask_set_hi(hi_mask, lc)
+        let bit: u64 = default_char_bit(lc)
+        if bit < 28u64 {
+            def_mask = def_mask | (1u32 << bit.to_u32())
+        }
+        k += 1u64
+    }
+
+    // Deterministic initial shuffle matching `sqids 0.4.2` (`Sqids::shuffle`).
+    shuffle_in_place(mut alpha, n)
+
+    // Build O(1) inverse LUT over the shuffled alphabet.
+    let inv: [u8; 128] = [INV_MISSING; 128]
+    let p: u64 = 0u64
+    while p < n {
+        inv[alpha[p].to_u64()] = p.to_u8()
+        p += 1u64
+    }
+
+    Sqids {
+        alphabet: alpha,
+        alpha_len: n,
+        inv_lut: inv,
+        lower_mask_lo: lo_mask,
+        lower_mask_hi: hi_mask,
+        default_alpha_mask: def_mask,
+        min_length_val: min_length,
+        blocklist_mode: mode,
+        custom_exact3: [],
+        custom_digit_words: [],
+        custom_sub_words: [],
+        custom_sub_first_lo: 0u64,
+        custom_sub_first_hi: 0u64,
+        custom_word_count: 0u64,
+    }
+}
+
+/// Infallible zero-alloc constructor using `DEFAULT_ALPHABET` and the default blocklist.
+priv fn init_default_with_min_length(min_length: u8) -> Sqids {
+    let alpha: [u8; 128] = [0u8; 128]
+    let src: [u8] = DEFAULT_ALPHABET
+    let n: u64 = 62u64
+    let lo_mask: u64 = 0u64
+    let hi_mask: u64 = 0u64
+
+    let k: u64 = 0u64
+    while k < n {
+        let b: u8 = src[k]
+        alpha[k] = b
+        let lc: u8 = ascii_lower_byte(b)
+        lo_mask = mask_set_lo(lo_mask, lc)
+        hi_mask = mask_set_hi(hi_mask, lc)
+        k += 1u64
+    }
+
+    shuffle_in_place(mut alpha, n)
+
+    let inv: [u8; 128] = [INV_MISSING; 128]
+    let p: u64 = 0u64
+    while p < n {
+        inv[alpha[p].to_u64()] = p.to_u8()
+        p += 1u64
+    }
+
+    Sqids {
+        alphabet: alpha,
+        alpha_len: n,
+        inv_lut: inv,
+        lower_mask_lo: lo_mask,
+        lower_mask_hi: hi_mask,
+        default_alpha_mask: ALL_DEFAULT_CHARS_MASK,
+        min_length_val: min_length,
+        blocklist_mode: .Default,
+        custom_exact3: [],
+        custom_digit_words: [],
+        custom_sub_words: [],
+        custom_sub_first_lo: 0u64,
+        custom_sub_first_hi: 0u64,
+        custom_word_count: 0u64,
+    }
+}
+
+/// Create a default [[Sqids]] generator (`DEFAULT_ALPHABET`, `min_length = 0`,
+/// complete 560-word official default blocklist). Zero heap allocations.
+pub fn Sqids.default() -> Sqids {
+    init_default_with_min_length(0u8)
+}
+
+/// Create a [[Sqids]] generator with `DEFAULT_ALPHABET`, `min_length`, and the
+/// complete 560-word official default blocklist. Zero heap allocations.
+pub fn Sqids.with_min_length(min_length: u8) -> Sqids {
+    init_default_with_min_length(min_length)
+}
+
+/// Construct a [[Sqids]] generator directly from raw alphabet bytes, `min_length`,
+/// and either the static default blocklist (`true`) or empty blocklist (`false`).
+/// Performs zero heap allocations.
+pub fn Sqids.from_parts(
+    alphabet: [u8],
+    min_length: u8,
+    use_default_blocklist: bool,
+) -> Sqids fails { SqidsError } {
+    let mode: BlocklistMode = if use_default_blocklist { .Default } else { .Empty }
+    init_sqids_base(alphabet, min_length, mode)?
+}
+
+// ---------------------------------------------------------------------------
+// Fluent Builder (`SqidsBuilder`)
+// ---------------------------------------------------------------------------
+
+/// Fluent builder for configuring a [[Sqids]] instance.
+///
+/// Defaults match `sqids 0.4.2`: `DEFAULT_ALPHABET`, `min_length = 0`, and the
+/// official 560-word default blocklist.
+pub struct SqidsBuilder {
+    priv has_alphabet: bool
+    priv alphabet_str: str
+    priv min_length_val: u8
+    priv blocklist_mode: BlocklistMode
+    priv custom_blocklist: Vec<str>
+}
+
+/// Start building a [[Sqids]] instance with default settings.
+pub fn Sqids.builder() -> SqidsBuilder {
+    SqidsBuilder.new()
+}
+
+/// Create a new [[SqidsBuilder]] with default settings.
+pub fn SqidsBuilder.new() -> SqidsBuilder {
+    SqidsBuilder {
+        has_alphabet: false,
+        alphabet_str: "",
+        min_length_val: 0u8,
+        blocklist_mode: .Default,
+        custom_blocklist: [],
+    }
+}
+
+/// Set a custom ASCII alphabet (`>= 3` unique single-byte characters).
+pub fn SqidsBuilder.alphabet(move b: SqidsBuilder, alphabet: str) -> SqidsBuilder {
+    SqidsBuilder {
+        has_alphabet: true,
+        alphabet_str: alphabet.clone(),
+        min_length_val: b.min_length_val,
+        blocklist_mode: b.blocklist_mode,
+        custom_blocklist: move b.custom_blocklist,
+    }
+}
+
+/// Set the minimum encoded ID length (`0..=255`).
+pub fn SqidsBuilder.min_length(move b: SqidsBuilder, min_length: u8) -> SqidsBuilder {
+    SqidsBuilder {
+        has_alphabet: b.has_alphabet,
+        alphabet_str: move b.alphabet_str,
+        min_length_val: min_length,
+        blocklist_mode: b.blocklist_mode,
+        custom_blocklist: move b.custom_blocklist,
+    }
+}
+
+/// Disable blocklist filtering completely (equivalent to passing an empty blocklist).
+pub fn SqidsBuilder.empty_blocklist(move b: SqidsBuilder) -> SqidsBuilder {
+    SqidsBuilder {
+        has_alphabet: b.has_alphabet,
+        alphabet_str: move b.alphabet_str,
+        min_length_val: b.min_length_val,
+        blocklist_mode: .Empty,
+        custom_blocklist: [],
+    }
+}
+
+/// Replace the default blocklist with a custom slice of words.
+/// Passing an empty slice disables blocklist filtering (parity with `sqids 0.4.2`).
+pub fn SqidsBuilder.blocklist(move b: SqidsBuilder, words: [str]) -> SqidsBuilder {
+    let n: u64 = words.len()
+    if n == 0u64 {
+        return SqidsBuilder {
+            has_alphabet: b.has_alphabet,
+            alphabet_str: move b.alphabet_str,
+            min_length_val: b.min_length_val,
+            blocklist_mode: .Empty,
+            custom_blocklist: [],
+        }
+    }
+    let list: Vec<str> = Vec.with_capacity(n)
+    let i: u64 = 0u64
+    while i < n {
+        list.push(words[i].clone())
+        i += 1u64
+    }
+    SqidsBuilder {
+        has_alphabet: b.has_alphabet,
+        alphabet_str: move b.alphabet_str,
+        min_length_val: b.min_length_val,
+        blocklist_mode: .Custom,
+        custom_blocklist: move list,
+    }
+}
+
+/// Replace the default blocklist by moving an owned `Vec<str>` directly.
+/// Passing an empty vector disables blocklist filtering (parity with `sqids 0.4.2`).
+pub fn SqidsBuilder.blocklist_vec(move b: SqidsBuilder, move words: Vec<str>) -> SqidsBuilder {
+    if words.is_empty() {
+        return SqidsBuilder {
+            has_alphabet: b.has_alphabet,
+            alphabet_str: move b.alphabet_str,
+            min_length_val: b.min_length_val,
+            blocklist_mode: .Empty,
+            custom_blocklist: [],
+        }
+    }
+    SqidsBuilder {
+        has_alphabet: b.has_alphabet,
+        alphabet_str: move b.alphabet_str,
+        min_length_val: b.min_length_val,
+        blocklist_mode: .Custom,
+        custom_blocklist: move words,
+    }
+}
+
+/// Validate options, shuffle the alphabet, filter the blocklist, and build [[Sqids]].
+pub fn SqidsBuilder.build(move b: SqidsBuilder) -> Sqids fails { SqidsError } {
+    let sq: Sqids = if b.has_alphabet {
+        init_sqids_base(b.alphabet_str, b.min_length_val, b.blocklist_mode)?
+    } else {
+        init_sqids_base(DEFAULT_ALPHABET, b.min_length_val, b.blocklist_mode)?
+    }
+
+    if b.blocklist_mode != .Custom {
+        return move sq
+    }
+
+    populate_custom_blocklist(mut sq, b.custom_blocklist.view_of())
+    move sq
+}

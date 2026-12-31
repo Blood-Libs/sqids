@@ -1,0 +1,14 @@
+/// Pure Blood zero-allocation Sqids ID encoder/decoder with full bit-for-bit
+/// parity against `sqids 0.4.2` (`sqids/sqids-rust`, MIT): deterministic
+/// alphabet shuffle, `Sqids` & `SqidsBuilder`, `DEFAULT_ALPHABET`, complete
+/// 560-word static zero-heap `DEFAULT_BLOCKLIST` with O(1) prefix/suffix/digram
+/// pre-filtering, O(1) inverse ASCII LUT decoding, zero-allocation
+/// `encode_into`/`decode_into`/`is_blocked_bytes`, and ergonomic owned helpers.
+/// Zero capabilities (`caps: []`), zero `unsafe`, zero external dependencies,
+/// freestanding `wasm32-unknown-unknown` compatible.
+Package {
+    name: "sqids"
+    version: "0.1.0"
+    src: "."
+    caps: []
+}

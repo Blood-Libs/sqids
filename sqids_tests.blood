@@ -1,0 +1,774 @@
+/// Unit and conformance test suite for `sqids` — porting 100% of the official
+/// `sqids 0.4.2` test suites (`tests/encoding.rs`, `tests/alphabet.rs`,
+/// `tests/minlength.rs`, `tests/blocklist.rs`) plus deep edge-case and API tests.
+namespace sqids
+
+priv fn assert_vec_eq(got: [u64], want: [u64]) {
+    assert got.len() == want.len()
+    let i: u64 = 0u64
+    let n: u64 = got.len()
+    while i < n {
+        assert got[i] == want[i]
+        i += 1u64
+    }
+}
+
+// ===========================================================================
+// 1. Official `tests/encoding.rs` Parity
+// ===========================================================================
+
+test "encoding_simple" {
+    let s: Sqids = Sqids.default()
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let id: str = "86Rf07"
+    assert s.encode(nums)? == id
+    assert_vec_eq(s.decode(id), nums)
+}
+
+test "encoding_different_inputs_incl_u64_max" {
+    let s: Sqids = Sqids.default()
+    let nums: [u64; 11] = [
+        0u64,
+        0u64,
+        0u64,
+        1u64,
+        2u64,
+        3u64,
+        100u64,
+        1_000u64,
+        100_000u64,
+        1_000_000u64,
+        std.u64.MAX,
+    ]
+    let id: str = s.encode(nums)?
+    assert_vec_eq(s.decode(id), nums)
+}
+
+test "encoding_incremental_numbers" {
+    let s: Sqids = Sqids.default()
+    let ids: [str; 10] = ["bM", "Uk", "gb", "Ef", "Vq", "uw", "OI", "AX", "p6", "nJ"]
+    let i: u64 = 0u64
+    while i < 10u64 {
+        let nums: [u64; 1] = [i]
+        assert s.encode(nums)? == ids[i]
+        assert_vec_eq(s.decode(ids[i]), nums)
+        i += 1u64
+    }
+}
+
+test "encoding_incremental_numbers_same_index_0" {
+    let s: Sqids = Sqids.default()
+    let ids: [str; 10] = [
+        "SvIz",
+        "n3qa",
+        "tryF",
+        "eg6q",
+        "rSCF",
+        "sR8x",
+        "uY2M",
+        "74dI",
+        "30WX",
+        "moxr",
+    ]
+    let i: u64 = 0u64
+    while i < 10u64 {
+        let nums: [u64; 2] = [0u64, i]
+        assert s.encode(nums)? == ids[i]
+        assert_vec_eq(s.decode(ids[i]), nums)
+        i += 1u64
+    }
+}
+
+test "encoding_incremental_numbers_same_index_1" {
+    let s: Sqids = Sqids.default()
+    let ids: [str; 10] = [
+        "SvIz",
+        "nWqP",
+        "tSyw",
+        "eX68",
+        "rxCY",
+        "sV8a",
+        "uf2K",
+        "7Cdk",
+        "3aWP",
+        "m2xn",
+    ]
+    let i: u64 = 0u64
+    while i < 10u64 {
+        let nums: [u64; 2] = [i, 0u64]
+        assert s.encode(nums)? == ids[i]
+        assert_vec_eq(s.decode(ids[i]), nums)
+        i += 1u64
+    }
+}
+
+test "encoding_multi_input_0_to_99" {
+    let s: Sqids = Sqids.default()
+    let nums: Vec<u64> = Vec.with_capacity(100u64)
+    let i: u64 = 0u64
+    while i < 100u64 {
+        nums.push(i)
+        i += 1u64
+    }
+    let id: str = s.encode(nums.view_of())?
+    assert_vec_eq(s.decode(id), nums.view_of())
+}
+
+test "encoding_no_numbers" {
+    let s: Sqids = Sqids.default()
+    let empty: [u64; 0] = []
+    assert s.encode(empty)? == ""
+    let padded: Sqids = Sqids.with_min_length(16u8)
+    assert padded.encode(empty)? == ""
+    let out: [u8; 0] = []
+    assert padded.encode_into(empty, mut out)? == 0u64
+}
+
+test "decoding_empty_string" {
+    let s: Sqids = Sqids.default()
+    assert s.decode("").is_empty()
+}
+
+test "decoding_invalid_character" {
+    let s: Sqids = Sqids.default()
+    assert s.decode("*").is_empty()
+    assert s.decode("86Rf*7").is_empty()
+    assert s.decode("86Rf07é").is_empty()
+    assert s.decode("86Rf 07").is_empty()
+}
+
+test "decoding_number_maximum_js_safe_value" {
+    let s: Sqids = Sqids.default()
+    let want: [u64; 1] = [9_007_199_254_740_991u64]
+    assert_vec_eq(s.decode("ABARpJzdz9"), want)
+}
+
+test "decoding_number_overflows" {
+    let s: Sqids = Sqids.default()
+    // Upstream `https://github.com/sqids/sqids-rust/pull/7`
+    assert s.decode("0J4AEXRN106Z0").is_empty()
+}
+
+// ===========================================================================
+// 2. Official `tests/alphabet.rs` Parity
+// ===========================================================================
+
+test "alphabet_simple_hex" {
+    let s: Sqids = Sqids.builder().alphabet("0123456789abcdef").build()?
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let id: str = "489158"
+    assert s.encode(nums)? == id
+    assert_vec_eq(s.decode(id), nums)
+}
+
+test "alphabet_short_3_chars" {
+    let s: Sqids = Sqids.builder().alphabet("abc").build()?
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let id: str = s.encode(nums)?
+    assert_vec_eq(s.decode(id), nums)
+}
+
+test "alphabet_long_92_chars" {
+    let long_a: str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_+|{}[];:'\"/?.>,<`~"
+    let s: Sqids = Sqids.builder().alphabet(long_a).build()?
+    assert s.alphabet_len() == 92u64
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let id: str = s.encode(nums)?
+    assert_vec_eq(s.decode(id), nums)
+}
+
+test "alphabet_max_128_ascii_bytes" {
+    let all_ascii: [u8; 128] = [0u8; 128]
+    let i: u64 = 0u64
+    while i < 128u64 {
+        all_ascii[i] = i.to_u8()
+        i += 1u64
+    }
+    let s: Sqids = Sqids.from_parts(all_ascii, 0u8, true)?
+    assert s.alphabet_len() == 128u64
+    let nums: [u64; 4] = [0u64, 42u64, 999_999u64, std.u64.MAX]
+    let buf: [u8; 128] = [0u8; 128]
+    let wrote: u64 = s.encode_into(nums, mut buf)?
+    let dec: [u64; 8] = [0u64; 8]
+    let got_n: u64 = s.decode_into(buf[0u64..wrote], mut dec)
+    assert got_n == 4u64
+    assert_vec_eq(dec[0u64..got_n], nums)
+}
+
+test "alphabet_multibyte_rejected" {
+    let r1: Result<Sqids, SqidsError> = try Sqids.builder().alphabet("ë1092").build()
+    assert r1 is .Err(.AlphabetMultibyteCharacters)
+
+    let r2: Result<Sqids, SqidsError> = try Sqids.builder().alphabet("☃️🦀🔥").build()
+    assert r2 is .Err(.AlphabetMultibyteCharacters)
+
+    // Multibyte check runs before length check, matching `sqids 0.4.2`
+    let r3: Result<Sqids, SqidsError> = try Sqids.builder().alphabet("é").build()
+    assert r3 is .Err(.AlphabetMultibyteCharacters)
+}
+
+test "alphabet_repeating_rejected" {
+    let r1: Result<Sqids, SqidsError> = try Sqids.builder().alphabet("aabcdefg").build()
+    assert r1 is .Err(.AlphabetUniqueCharacters)
+
+    let r2: Result<Sqids, SqidsError> = try Sqids.builder().alphabet("aba").build()
+    assert r2 is .Err(.AlphabetUniqueCharacters)
+
+    // Case-distinct characters are allowed
+    let s: Sqids = Sqids.builder().alphabet("aAb").build()?
+    assert s.alphabet_len() == 3u64
+}
+
+test "alphabet_too_short_rejected" {
+    let r0: Result<Sqids, SqidsError> = try Sqids.builder().alphabet("").build()
+    assert r0 is .Err(.AlphabetLength)
+
+    let r1: Result<Sqids, SqidsError> = try Sqids.builder().alphabet("a").build()
+    assert r1 is .Err(.AlphabetLength)
+
+    let r2: Result<Sqids, SqidsError> = try Sqids.builder().alphabet("ab").build()
+    assert r2 is .Err(.AlphabetLength)
+}
+
+// ===========================================================================
+// 3. Official `tests/minlength.rs` Parity
+// ===========================================================================
+
+test "minlength_simple_62" {
+    let s: Sqids = Sqids.builder().min_length(62u8).build()?
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let id: str = "86Rf07xd4zBmiJXQG6otHEbew02c3PWsUOLZxADhCpKj7aVFv9I8RquYrNlSTM"
+    assert s.encode(nums)? == id
+    assert_vec_eq(s.decode(id), nums)
+}
+
+test "minlength_incremental_golden" {
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let lens: [u8; 12] = [6u8, 7u8, 8u8, 9u8, 10u8, 11u8, 12u8, 13u8, 62u8, 63u8, 64u8, 65u8]
+    let ids: [str; 12] = [
+        "86Rf07",
+        "86Rf07x",
+        "86Rf07xd",
+        "86Rf07xd4",
+        "86Rf07xd4z",
+        "86Rf07xd4zB",
+        "86Rf07xd4zBm",
+        "86Rf07xd4zBmi",
+        "86Rf07xd4zBmiJXQG6otHEbew02c3PWsUOLZxADhCpKj7aVFv9I8RquYrNlSTM",
+        "86Rf07xd4zBmiJXQG6otHEbew02c3PWsUOLZxADhCpKj7aVFv9I8RquYrNlSTMy",
+        "86Rf07xd4zBmiJXQG6otHEbew02c3PWsUOLZxADhCpKj7aVFv9I8RquYrNlSTMyf",
+        "86Rf07xd4zBmiJXQG6otHEbew02c3PWsUOLZxADhCpKj7aVFv9I8RquYrNlSTMyf1",
+    ]
+    let i: u64 = 0u64
+    while i < 12u64 {
+        let s: Sqids = Sqids.with_min_length(lens[i])
+        let encoded: str = s.encode(nums)?
+        assert encoded == ids[i]
+        assert encoded.len() == lens[i].to_u64()
+        assert_vec_eq(s.decode(ids[i]), nums)
+        i += 1u64
+    }
+}
+
+test "minlength_incremental_numbers_golden" {
+    let s: Sqids = Sqids.with_min_length(62u8)
+    let ids: [str; 10] = [
+        "SvIzsqYMyQwI3GWgJAe17URxX8V924Co0DaTZLtFjHriEn5bPhcSkfmvOslpBu",
+        "n3qafPOLKdfHpuNw3M61r95svbeJGk7aAEgYn4WlSjXURmF8IDqZBy0CT2VxQc",
+        "tryFJbWcFMiYPg8sASm51uIV93GXTnvRzyfLleh06CpodJD42B7OraKtkQNxUZ",
+        "eg6ql0A3XmvPoCzMlB6DraNGcWSIy5VR8iYup2Qk4tjZFKe1hbwfgHdUTsnLqE",
+        "rSCFlp0rB2inEljaRdxKt7FkIbODSf8wYgTsZM1HL9JzN35cyoqueUvVWCm4hX",
+        "sR8xjC8WQkOwo74PnglH1YFdTI0eaf56RGVSitzbjuZ3shNUXBrqLxEJyAmKv2",
+        "uY2MYFqCLpgx5XQcjdtZK286AwWV7IBGEfuS9yTmbJvkzoUPeYRHr4iDs3naN0",
+        "74dID7X28VLQhBlnGmjZrec5wTA1fqpWtK4YkaoEIM9SRNiC3gUJH0OFvsPDdy",
+        "30WXpesPhgKiEI5RHTY7xbB1GnytJvXOl2p0AcUjdF6waZDo9Qk8VLzMuWrqCS",
+        "moxr3HqLAK0GsTND6jowfZz3SUx7cQ8aC54Pl1RbIvFXmEJuBMYVeW9yrdOtin",
+    ]
+    let i: u64 = 0u64
+    while i < 10u64 {
+        let nums: [u64; 2] = [0u64, i]
+        assert s.encode(nums)? == ids[i]
+        assert_vec_eq(s.decode(ids[i]), nums)
+        i += 1u64
+    }
+}
+
+test "minlength_matrix_all_vectors" {
+    let min_lens: [u8; 5] = [0u8, 1u8, 5u8, 10u8, 62u8]
+    let v0: [u64; 1] = [0u64]
+    let v1: [u64; 5] = [0u64, 0u64, 0u64, 0u64, 0u64]
+    let v2: [u64; 10] = [1u64, 2u64, 3u64, 4u64, 5u64, 6u64, 7u64, 8u64, 9u64, 10u64]
+    let v3: [u64; 3] = [100u64, 200u64, 300u64]
+    let v4: [u64; 3] = [1_000u64, 2_000u64, 3_000u64]
+    let v5: [u64; 1] = [1_000_000u64]
+    let v6: [u64; 1] = [std.u64.MAX]
+
+    let i: u64 = 0u64
+    while i < 5u64 {
+        let ml: u8 = min_lens[i]
+        let s: Sqids = Sqids.with_min_length(ml)
+        let id0: str = s.encode(v0)?
+        assert id0.len() >= ml.to_u64() && s.decode(id0).len() == 1u64 && s.decode(id0)[0u64] == 0u64
+
+        let id1: str = s.encode(v1)?
+        assert id1.len() >= ml.to_u64()
+        assert_vec_eq(s.decode(id1), v1)
+
+        let id2: str = s.encode(v2)?
+        assert id2.len() >= ml.to_u64()
+        assert_vec_eq(s.decode(id2), v2)
+
+        let id3: str = s.encode(v3)?
+        assert id3.len() >= ml.to_u64()
+        assert_vec_eq(s.decode(id3), v3)
+
+        let id4: str = s.encode(v4)?
+        assert id4.len() >= ml.to_u64()
+        assert_vec_eq(s.decode(id4), v4)
+
+        let id5: str = s.encode(v5)?
+        assert id5.len() >= ml.to_u64()
+        assert_vec_eq(s.decode(id5), v5)
+
+        let id6: str = s.encode(v6)?
+        assert id6.len() >= ml.to_u64()
+        assert_vec_eq(s.decode(id6), v6)
+        i += 1u64
+    }
+}
+
+test "minlength_max_255" {
+    let s: Sqids = Sqids.with_min_length(255u8)
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let id: str = s.encode(nums)?
+    assert id.len() == 255u64
+    assert_vec_eq(s.decode(id), nums)
+    assert !s.is_blocked(id)
+}
+
+// ===========================================================================
+// 4. Official `tests/blocklist.rs` Parity
+// ===========================================================================
+
+test "blocklist_default_blocks_aho1e" {
+    let s: Sqids = Sqids.default()
+    let want: [u64; 1] = [4_572_721u64]
+    assert_vec_eq(s.decode("aho1e"), want)
+    assert s.encode(want)? == "JExTR"
+    assert s.is_blocked("aho1e")
+    assert !s.is_blocked("JExTR")
+}
+
+test "blocklist_empty_disables_filtering" {
+    let s1: Sqids = Sqids.builder().empty_blocklist().build()?
+    let want: [u64; 1] = [4_572_721u64]
+    assert_vec_eq(s1.decode("aho1e"), want)
+    assert s1.encode(want)? == "aho1e"
+    assert !s1.is_blocked("aho1e")
+
+    let empty_words: [str; 0] = []
+    let s2: Sqids = Sqids.builder().blocklist(empty_words).build()?
+    assert s2.blocklist_mode() == .Empty
+    assert s2.encode(want)? == "aho1e"
+}
+
+test "blocklist_custom_replaces_default" {
+    let bl: [str; 1] = ["ArUO"]
+    let s: Sqids = Sqids.builder().blocklist(bl).build()?
+
+    // Default blocklist is NOT active
+    let n1: [u64; 1] = [4_572_721u64]
+    assert_vec_eq(s.decode("aho1e"), n1)
+    assert s.encode(n1)? == "aho1e"
+
+    // Custom blocklist IS active
+    let n2: [u64; 1] = [100_000u64]
+    assert_vec_eq(s.decode("ArUO"), n2)
+    assert s.encode(n2)? == "QyG4"
+    assert_vec_eq(s.decode("QyG4"), n2)
+}
+
+test "blocklist_multi_step_substring_prefix_suffix" {
+    let bl: [str; 5] = [
+        "JSwXFaosAN", // 1st encoding
+        "OCjV9JK64o", // 2nd encoding
+        "rBHf",       // 3rd encoding `4rBHfOiqd3` (substring)
+        "79SM",       // 4th encoding `dyhgw479SM` (suffix with digit)
+        "7tE6",       // 5th encoding `7tE6jdAHLe` (prefix with digit)
+    ]
+    let s: Sqids = Sqids.builder().blocklist(bl).build()?
+    let nums: [u64; 2] = [1_000_000u64, 2_000_000u64]
+    assert s.encode(nums)? == "1aYeB7bRUt"
+    assert_vec_eq(s.decode("1aYeB7bRUt"), nums)
+}
+
+test "blocklist_decoding_blocked_words_still_works" {
+    let bl: [str; 5] = ["86Rf07", "se8ojk", "ARsz1p", "Q8AI49", "5sQRZO"]
+    let s: Sqids = Sqids.builder().blocklist(bl).build()?
+    let want: [u64; 3] = [1u64, 2u64, 3u64]
+    assert_vec_eq(s.decode("86Rf07"), want)
+    assert_vec_eq(s.decode("se8ojk"), want)
+    assert_vec_eq(s.decode("ARsz1p"), want)
+    assert_vec_eq(s.decode("Q8AI49"), want)
+    assert_vec_eq(s.decode("5sQRZO"), want)
+}
+
+test "blocklist_short_word_3_chars" {
+    let bl: [str; 1] = ["pnd"]
+    let s: Sqids = Sqids.builder().blocklist(bl).build()?
+    let nums: [u64; 1] = [1000u64]
+    let id: str = s.encode(nums)?
+    assert_vec_eq(s.decode(id), nums)
+    assert s.is_blocked("pnd")
+    assert s.is_blocked("PND")
+    assert !s.is_blocked("pndX")
+    assert !s.is_blocked("Xpnd")
+    assert !s.is_blocked("XpndY")
+}
+
+test "blocklist_filtering_in_constructor_uppercase_alphabet" {
+    let bl: [str; 1] = ["sxnzkl"]
+    let s: Sqids = Sqids.builder().alphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZ").blocklist(bl).build()?
+    let nums: [u64; 3] = [1u64, 2u64, 3u64]
+    let id: str = s.encode(nums)?
+    assert id == "IBSHOZ"
+    assert_vec_eq(s.decode(id), nums)
+}
+
+test "blocklist_max_encoding_attempts_exhausted" {
+    let bl1: [str; 3] = ["cab", "abc", "bca"]
+    let s1: Sqids = Sqids.builder().alphabet("abc").min_length(3u8).blocklist(bl1).build()?
+    let r1: Result<str, SqidsError> = try s1.encode([0u64])
+    assert r1 is .Err(.BlocklistMaxAttempts)
+
+    // Upstream rustdoc example for Error::BlocklistMaxAttempts
+    let bl2: [str; 3] = ["aac", "bba", "ccb"]
+    let s2: Sqids = Sqids.builder().alphabet("abc").min_length(3u8).blocklist(bl2).build()?
+    let r2: Result<str, SqidsError> = try s2.encode([1u64])
+    assert r2 is .Err(.BlocklistMaxAttempts)
+}
+
+// ===========================================================================
+// 5. Complete 560-Word Default Blocklist & Edge-Rule Verification
+// ===========================================================================
+
+test "default_blocklist_complete_560_sorted_and_active" {
+    let words: Vec<str> = default_blocklist()
+    assert words.len() == DEFAULT_BLOCKLIST_LEN
+    assert words.len() == 560u64
+    assert words[0u64] == "0rgasm"
+    assert words[559u64] == "zoccola"
+
+    let s: Sqids = Sqids.default()
+    let i: u64 = 0u64
+    while i < 560u64 {
+        let w: str = words[i].clone()
+        assert w.len() >= 3u64
+        assert s.is_blocked(w)
+        if i > 0u64 {
+            assert words[i - 1u64] < words[i]
+        }
+        i += 1u64
+    }
+}
+
+test "default_blocklist_bucket_rules_exact" {
+    let s: Sqids = Sqids.default()
+
+    // Length < 3 never blocked
+    assert !s.is_blocked("")
+    assert !s.is_blocked("a")
+    assert !s.is_blocked("as")
+
+    // Bucket A (len == 3): exact match only (case-insensitive)
+    assert s.is_blocked("ass")
+    assert s.is_blocked("ASS")
+    assert s.is_blocked("g00")
+    assert s.is_blocked("G0O")
+    assert !s.is_blocked("xass")
+    assert !s.is_blocked("assx")
+    assert !s.is_blocked("xg00y")
+
+    // Bucket B (len >= 4 with digit): prefix or suffix only, NEVER middle
+    assert s.is_blocked("aho1e")
+    assert s.is_blocked("AHO1E")
+    assert s.is_blocked("aho1eXYZ")
+    assert s.is_blocked("XYZaho1e")
+    assert !s.is_blocked("Xaho1eY")
+    assert s.is_blocked("0rgasmZZ")
+    assert s.is_blocked("ZZ0rgasm")
+    assert !s.is_blocked("Z0rgasmZ")
+
+    // Bucket C (len >= 4 without digit): substring anywhere (case-insensitive)
+    assert s.is_blocked("fuck")
+    assert s.is_blocked("99FUCK88")
+    assert s.is_blocked("123bOoB456")
+    assert s.is_blocked("z9zoccola0x")
+    assert !s.is_blocked("86Rf07")
+    assert !s.is_blocked("1aYeB7bRUt")
+}
+
+test "default_blocklist_subset_alphabet_filtering" {
+    // Hex alphabet "0123456789abcdef" does NOT contain 'u','k','s','z', etc.
+    let hex: Sqids = Sqids.builder().alphabet("0123456789abcdef").build()?
+    // "caca" (c,a), "b00b" (b,0), "f0da" (f,0,d,a) ARE in hex alphabet -> blocked!
+    assert hex.is_blocked("caca")
+    assert hex.is_blocked("99CACA88")
+    assert hex.is_blocked("b00b")
+    assert hex.is_blocked("b00b99")
+    assert hex.is_blocked("99b00b")
+    assert !hex.is_blocked("9b00b9") // digit-word in middle not blocked
+    // "fuck", "aho1e", "ass", "zoccola" contain chars outside hex -> filtered out!
+    assert !hex.is_blocked("fuck")
+    assert !hex.is_blocked("aho1e")
+    assert !hex.is_blocked("ass")
+    assert !hex.is_blocked("zoccola")
+}
+
+test "custom_blocklist_filters_short_non_ascii_and_out_of_alphabet" {
+    let words: [str; 7] = ["", "a", "ab", "xyz", "cáfé", "a1b", "a1bc"]
+    let s: Sqids = Sqids.builder().alphabet("abc123").blocklist(words).build()?
+    // "", "a", "ab" ignored (< 3); "xyz" ignored (not in abc123); "cáfé" ignored (non-ASCII)
+    assert !s.is_blocked("ab")
+    assert !s.is_blocked("xyz")
+    // "a1b" (len 3 with digit) uses Rule 1 (exact match only, NOT prefix/suffix!)
+    assert s.is_blocked("a1b")
+    assert !s.is_blocked("a1b2")
+    assert !s.is_blocked("2a1b")
+    // "a1bc" (len 4 with digit) uses Rule 2 (prefix/suffix only, NOT middle)
+    assert s.is_blocked("a1bc")
+    assert s.is_blocked("a1bc22")
+    assert s.is_blocked("22a1bc")
+    assert !s.is_blocked("2a1bc2")
+}
+
+test "custom_blocklist_all_filtered_out_becomes_empty" {
+    let words: [str; 3] = ["ab", "xyz", "1234"]
+    let s: Sqids = Sqids.builder().alphabet("abcdef").blocklist(words).build()?
+    assert s.blocklist_mode() == .Empty
+    assert !s.is_blocked("abcd")
+}
+
+test "custom_blocklist_with_symbols_and_long_word" {
+    let alpha: str = "abcdefghijklmnopqrstuvwxyz-_0123456789"
+    let words: [str; 2] = ["foo-bar", "very_long_blocked_token_xyz"]
+    let s: Sqids = Sqids.builder().alphabet(alpha).blocklist(words).build()?
+    assert s.is_blocked("99FOO-BAR00")
+    assert s.is_blocked("ab_very_long_blocked_token_xyz_cd")
+    assert !s.is_blocked("foo_bar")
+}
+
+// ===========================================================================
+// 6. Ergonomic & Edge-Case API Tests
+// ===========================================================================
+
+test "encode_one_and_decode_one_ergonomics" {
+    let s: Sqids = Sqids.default()
+    assert s.encode_one(0u64)? == "bM"
+    assert s.encode_one(1u64)? == "Uk"
+    assert s.encode_one(4_572_721u64)? == "JExTR"
+
+    assert s.decode_one("bM") == .Some(0u64)
+    assert s.decode_one("Uk") == .Some(1u64)
+    assert s.decode_one("JExTR") == .Some(4_572_721u64)
+    // Blocked alias still decodes to single number
+    assert s.decode_one("aho1e") == .Some(4_572_721u64)
+    // Multi-number ID -> None for decode_one
+    assert s.decode_one("86Rf07") == .None
+    // Invalid / empty / overflow -> None
+    assert s.decode_one("") == .None
+    assert s.decode_one("*") == .None
+    assert s.decode_one("0J4AEXRN106Z0") == .None
+
+    let max_id: str = s.encode_one(std.u64.MAX)?
+    assert s.decode_one(max_id) == .Some(std.u64.MAX)
+}
+
+test "canonical_vs_non_canonical_ids" {
+    let s: Sqids = Sqids.default()
+    assert s.is_canonical("86Rf07")
+    assert s.is_canonical("JExTR")
+    assert s.is_canonical("bM")
+    // Non-canonical aliases that still decode to valid numbers
+    assert !s.is_canonical("aho1e")
+    assert !s.is_canonical("se8ojk")
+    assert !s.is_canonical("ARsz1p")
+    // Invalid / empty
+    assert !s.is_canonical("")
+    assert !s.is_canonical("*")
+    assert !s.is_canonical("8")
+    assert !s.is_canonical("0J4AEXRN106Z0")
+}
+
+test "encode_into_buffer_too_small_and_exact_fit" {
+    let s: Sqids = Sqids.default()
+    let nums: [u64; 3] = [1u64, 2u64, 3u64] // "86Rf07" (6 bytes)
+
+    let b0: [u8; 0] = []
+    assert (try s.encode_into(nums, mut b0)) is .Err(.BufferTooSmall { .. })
+
+    let b5: [u8; 5] = [0u8; 5]
+    assert (try s.encode_into(nums, mut b5)) is .Err(.BufferTooSmall { .. })
+
+    let b6: [u8; 6] = [0u8; 6]
+    let n6: u64 = s.encode_into(nums, mut b6)?
+    assert n6 == 6u64
+    assert std.bytes.eq(b6, "86Rf07")
+
+    // Single-number unpadded fast path buffer check
+    let s1: [u8; 1] = [0u8; 1]
+    assert (try s.encode_one_into(1u64, mut s1)) is .Err(.BufferTooSmall { needed: 2u64, available: 1u64 })
+    let s2: [u8; 2] = [0u8; 2]
+    assert s.encode_one_into(1u64, mut s2)? == 2u64
+    assert std.bytes.eq(s2, "Uk")
+
+    // Padded min_length buffer check
+    let sp: Sqids = Sqids.with_min_length(10u8)
+    let b9: [u8; 9] = [0u8; 9]
+    assert (try sp.encode_into(nums, mut b9)) is .Err(.BufferTooSmall { needed: 10u64, available: 9u64 })
+    let b10: [u8; 10] = [0u8; 10]
+    assert sp.encode_into(nums, mut b10)? == 10u64
+    assert std.bytes.eq(b10, "86Rf07xd4z")
+}
+
+test "decode_into_small_output_slice_truncates_safely" {
+    let s: Sqids = Sqids.default()
+    let out1: [u64; 1] = [0u64; 1]
+    let n1: u64 = s.decode_into("86Rf07", mut out1)
+    assert n1 == 1u64
+    assert out1[0u64] == 1u64
+
+    let out0: [u64; 0] = []
+    assert s.decode_into("86Rf07", mut out0) == 0u64
+
+    let out3: [u64; 3] = [0u64; 3]
+    let n3: u64 = s.decode_into("86Rf07", mut out3)
+    assert n3 == 3u64
+    assert out3[0u64] == 1u64 && out3[1u64] == 2u64 && out3[2u64] == 3u64
+}
+
+test "decode_edge_cases_prefix_only_and_separators" {
+    let s: Sqids = Sqids.default()
+    // Single-char prefix only -> empty
+    assert s.decode("8").is_empty()
+    assert s.decode("b").is_empty()
+
+    // Trailing separator after valid chunk ("86R" -> [1])
+    let want1: [u64; 1] = [1u64]
+    assert_vec_eq(s.decode("86R"), want1)
+
+    // Immediate separator right after prefix ("8R6" -> chunk 0 is empty -> [])
+    assert s.decode("8R6").is_empty()
+
+    // Padded ID with trailing chunk after padding separator still terminates cleanly
+    let want123: [u64; 3] = [1u64, 2u64, 3u64]
+    assert_vec_eq(s.decode("86Rf07xd4z"), want123)
+}
+
+test "large_u64_boundary_values_round_trip" {
+    let s: Sqids = Sqids.default()
+    let vals: [u64; 9] = [
+        4_294_967_295u64,           // u32.MAX
+        4_294_967_296u64,           // u32.MAX + 1
+        9_007_199_254_740_991u64,   // 2^53 - 1
+        9_007_199_254_740_992u64,   // 2^53
+        9_223_372_036_854_775_807u64, // i64.MAX
+        9_223_372_036_854_775_808u64, // 2^63
+        18_446_744_073_709_551_614u64, // u64.MAX - 1
+        std.u64.MAX,
+        0u64,
+    ]
+    let i: u64 = 0u64
+    while i < 9u64 {
+        let id: str = s.encode_one(vals[i])?
+        assert s.decode_one(id) == .Some(vals[i])
+        assert !s.is_blocked(id)
+        assert s.is_canonical(id)
+        i += 1u64
+    }
+    let multi_id: str = s.encode(vals)?
+    assert_vec_eq(s.decode(multi_id), vals)
+}
+
+test "custom_64_char_urlsafe_alphabet_and_u64_max" {
+    let alpha64: str = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_"
+    let s: Sqids = Sqids.builder().alphabet(alpha64).min_length(12u8).build()?
+    assert s.alphabet_len() == 64u64
+    assert s.min_length() == 12u8
+    let nums: [u64; 3] = [std.u64.MAX, 1_735_689_600_000u64, 0u64]
+    let id: str = s.encode(nums)?
+    assert id.len() >= 12u64
+    assert_vec_eq(s.decode(id), nums)
+    assert !s.is_blocked(id)
+}
+
+test "error_messages_and_builder_getters" {
+    assert SqidsError.AlphabetMultibyteCharacters.message() == "Alphabet cannot contain multibyte characters"
+    assert SqidsError.AlphabetLength.message() == "Alphabet length must be at least 3"
+    assert SqidsError.AlphabetUniqueCharacters.message() == "Alphabet must contain unique characters"
+    assert SqidsError.BlocklistMaxAttempts.message() == "Reached max attempts to re-generate the ID"
+    assert SqidsError.BufferTooSmall { needed: 8u64, available: 4u64 }.message() == "Output buffer too small for encoded Sqid"
+
+    let s: Sqids = Sqids.default()
+    assert s.alphabet_len() == 62u64
+    assert s.min_length() == 0u8
+    assert s.blocklist_mode() == .Default
+    assert s.shuffled_alphabet().len() == 62u64
+
+    let v: Vec<str> = ["ArUO"]
+    let sc: Sqids = Sqids.builder().blocklist_vec(move v).min_length(4u8).build()?
+    assert sc.blocklist_mode() == .Custom
+    assert sc.min_length() == 4u8
+    assert sc.encode([100_000u64])? == "QyG4"
+
+    let empty_v: Vec<str> = []
+    let se: Sqids = Sqids.builder().blocklist_vec(move empty_v).build()?
+    assert se.blocklist_mode() == .Empty
+}
+
+test "multi_chunk_overflow_matches_sqids_0_4_2_skip_semantics" {
+    let s: Sqids = Sqids.default()
+    // Build a 2-chunk ID where chunk 0 overflows u64.MAX and chunk 1 is valid:
+    // Start from the known overflowing prefix+chunk "0J4AEXRN106Z0", find its first separator,
+    // append separator + a single valid non-separator char from the shuffled alphabet.
+    let raw: [u8] = "0J4AEXRN106Z0"
+    let off: u64 = s.inv_lut[raw[0u64].to_u64()].to_u64()
+    let sep0: u8 = s.alphabet[if off == 0u64 { 61u64 } else { off - 1u64 }]
+    let work: [u8; 128] = [0u8; 128]
+    fill_rev_rotated(s.alphabet, 62u64, off, mut work)
+    shuffle_in_place(mut work, 62u64)
+    // work[1] encodes value 0 in chunk 1; work[2] encodes value 1 in chunk 1.
+    let b: std.bytes.Bytes = std.bytes.Bytes.new()
+    b.push_bytes(raw)
+    b.push_byte(sep0)
+    b.push_byte(work[2u64])
+    let dec: Vec<u64> = s.decode_bytes(b.view_of())
+    // Chunk 0 overflows and is skipped; chunk 1 decodes cleanly to 1.
+    let want: [u64; 1] = [1u64]
+    assert_vec_eq(dec.view_of(), want)
+}
+
+test "short_3_char_alphabet_encodes_u64_max_64_bits" {
+    let s: Sqids = Sqids.builder().alphabet("abc").build()?
+    let nums: [u64; 2] = [std.u64.MAX, 0u64]
+    let id: str = s.encode(nums)?
+    // Base 2: u64.MAX needs 64 digits + prefix + sep + 1 digit = 67 bytes
+    assert id.len() == 67u64
+    assert_vec_eq(s.decode(id), nums)
+}
+
+test "default_blocklist_longest_words_bucket_b_and_c" {
+    let s: Sqids = Sqids.default()
+    // Longest Bucket B (13 chars, has digits): "schwachs1nn1g"
+    assert s.is_blocked("schwachs1nn1g")
+    assert s.is_blocked("SCHWACHS1NN1G99")
+    assert s.is_blocked("99schwachs1nn1g")
+    assert !s.is_blocked("9schwachs1nn1g9")
+    // Longest Bucket C (13 chars, no digits): "schwachsinnig"
+    assert s.is_blocked("schwachsinnig")
+    assert s.is_blocked("99SCHWACHSINNIG88")
+    // Default builder with no setters equals Sqids.default()
+    let sb: Sqids = Sqids.builder().build()?
+    assert sb.shuffled_alphabet() == s.shuffled_alphabet()
+    assert sb.encode([1u64, 2u64, 3u64])? == "86Rf07"
+}

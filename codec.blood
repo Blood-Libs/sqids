@@ -1,0 +1,606 @@
+/// Deterministic shuffle, zero-allocation encoding (`encode_into`), zero-allocation
+/// decoding (`decode_into`), and ergonomic owned `encode`/`decode` APIs for `sqids`.
+///
+/// Full bit-for-bit parity with `sqids 0.4.2` (`sqids/sqids-rust`, MIT):
+/// - Exact deterministic `shuffle` (`r = (i * j + a[i] + a[j]) % len`, swap `i` and `r`).
+/// - Full 64-bit `v % alpha_len` offset calculation (no 32-bit `usize` truncation on WASM32).
+/// - Single-number fast paths avoid alphabet buffer copies in both `encode_into` and `decode_into`.
+/// - O(1) inverse ASCII LUT validation and chunk-0 decoding; adaptive linear scan (`<= 3` chars)
+///   vs stack inverse LUT (`> 3` chars) for subsequent chunks.
+/// - Exact `u64` overflow handling in `to_number` without trapping.
+namespace sqids
+
+// ---------------------------------------------------------------------------
+// Deterministic Alphabet Shuffle & Reverse-Rotation
+// ---------------------------------------------------------------------------
+
+/// Exact `sqids 0.4.2` deterministic in-place shuffle over `buf[0..len]`.
+priv fn shuffle_in_place(mut buf: [u8], len: u64) {
+    let i: u64 = 0u64
+    let limit: u64 = len - 1u64
+    while i < limit {
+        let j: u64 = limit - i
+        let r: u64 = (i * j + buf[i].to_u64() + buf[j].to_u64()) % len
+        let tmp: u8 = buf[i]
+        buf[i] = buf[r]
+        buf[r] = tmp
+        i += 1u64
+    }
+}
+
+/// Write `src[0..alpha_len]` rotated left by `offset` and then reversed into `dst[0..alpha_len]`,
+/// using two straight slices with zero modulo operations.
+priv fn fill_rev_rotated(src: [u8; 128], alpha_len: u64, offset: u64, mut dst: [u8; 128]) {
+    let k: u64 = 0u64
+    while k < offset {
+        dst[k] = src[offset - 1u64 - k]
+        k += 1u64
+    }
+    let rem: u64 = alpha_len - offset
+    let m: u64 = 0u64
+    while m < rem {
+        dst[offset + m] = src[alpha_len - 1u64 - m]
+        m += 1u64
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Zero-Allocation Encoding (`encode_into`, `encode_one_into`)
+// ---------------------------------------------------------------------------
+
+/// Encode a single attempt for `[num]` with `min_length == 0` directly from `s.alphabet`
+/// without copying or shuffling a working alphabet buffer.
+priv fn encode_single_unpadded(
+    s: Sqids,
+    num: u64,
+    offset: u64,
+    mut out: [u8],
+) -> u64 fails { SqidsError } {
+    let alpha_len: u64 = s.alpha_len
+    let base: u64 = alpha_len - 1u64
+    let tmp: [u8; 64] = [0u8; 64]
+    let dlen: u64 = 0u64
+    let rem: u64 = num
+    let base_off: u64 = offset + alpha_len - 2u64
+
+    while true {
+        let q: u64 = rem / base
+        let r: u64 = rem - q * base
+        let idx: u64 = base_off - r
+        let real_idx: u64 = if idx >= alpha_len { idx - alpha_len } else { idx }
+        tmp[dlen] = s.alphabet[real_idx]
+        dlen += 1u64
+        rem = q
+        if rem == 0u64 {
+            break
+        }
+    }
+
+    let total: u64 = 1u64 + dlen
+    let cap: u64 = out.len()
+    if total > cap {
+        fail .BufferTooSmall { needed: total, available: cap }
+    }
+
+    out[0u64] = s.alphabet[offset]
+    let di: u64 = 0u64
+    while di < dlen {
+        out[1u64 + di] = tmp[dlen - 1u64 - di]
+        di += 1u64
+    }
+    total
+}
+
+/// Encode a single attempt for arbitrary `numbers` (multi-number or `min_length > 0`).
+priv fn encode_attempt_general(
+    s: Sqids,
+    numbers: [u64],
+    offset: u64,
+    mut out: [u8],
+) -> u64 fails { SqidsError } {
+    let alpha_len: u64 = s.alpha_len
+    let num_count: u64 = numbers.len()
+    let cap: u64 = out.len()
+    let base: u64 = alpha_len - 1u64
+
+    let work_alpha: [u8; 128] = [0u8; 128]
+    fill_rev_rotated(s.alphabet, alpha_len, offset, mut work_alpha)
+
+    if cap < 1u64 {
+        fail .BufferTooSmall { needed: 1u64, available: cap }
+    }
+    out[0u64] = s.alphabet[offset]
+    let pos: u64 = 1u64
+
+    let tmp: [u8; 64] = [0u8; 64]
+    let ni: u64 = 0u64
+    while ni < num_count {
+        let rem: u64 = numbers[ni]
+        let dlen: u64 = 0u64
+        while true {
+            let q: u64 = rem / base
+            let r: u64 = rem - q * base
+            tmp[dlen] = work_alpha[1u64 + r]
+            dlen += 1u64
+            rem = q
+            if rem == 0u64 {
+                break
+            }
+        }
+
+        if pos + dlen > cap {
+            fail .BufferTooSmall { needed: pos + dlen, available: cap }
+        }
+        let di: u64 = 0u64
+        while di < dlen {
+            out[pos + di] = tmp[dlen - 1u64 - di]
+            di += 1u64
+        }
+        pos += dlen
+
+        if ni + 1u64 < num_count {
+            if pos >= cap {
+                fail .BufferTooSmall { needed: pos + 1u64, available: cap }
+            }
+            out[pos] = work_alpha[0u64]
+            pos += 1u64
+            shuffle_in_place(mut work_alpha, alpha_len)
+        }
+        ni += 1u64
+    }
+
+    let min_len: u64 = s.min_length_val.to_u64()
+    if min_len > pos {
+        if min_len > cap {
+            fail .BufferTooSmall { needed: min_len, available: cap }
+        }
+        out[pos] = work_alpha[0u64]
+        pos += 1u64
+        while pos < min_len {
+            shuffle_in_place(mut work_alpha, alpha_len)
+            let need: u64 = min_len - pos
+            let take: u64 = if need < alpha_len { need } else { alpha_len }
+            let ti: u64 = 0u64
+            while ti < take {
+                out[pos + ti] = work_alpha[ti]
+                ti += 1u64
+            }
+            pos += take
+        }
+    }
+
+    pos
+}
+
+/// Encode `numbers` directly into caller-provided `out` buffer with zero heap allocations
+/// (`@budget(max_heap_allocs: 0)`), returning the exact byte length written.
+///
+/// Empty `numbers` writes `0` bytes and returns `0` (even when `min_length > 0`),
+/// matching `sqids 0.4.2`.
+pub fn Sqids.encode_into(s: Sqids, numbers: [u64], mut out: [u8]) -> u64 fails { SqidsError } {
+    let num_count: u64 = numbers.len()
+    if num_count == 0u64 {
+        return 0u64
+    }
+
+    let alpha_len: u64 = s.alpha_len
+    let acc: u64 = num_count
+    let ni: u64 = 0u64
+    while ni < num_count {
+        let v: u64 = numbers[ni]
+        acc = (acc + s.alphabet[v % alpha_len].to_u64() + ni) % alpha_len
+        ni += 1u64
+    }
+    let base_offset: u64 = acc % alpha_len
+
+    let single_fast: bool = num_count == 1u64 && s.min_length_val == 0u8
+    let increment: u64 = 0u64
+    while increment < alpha_len {
+        let sum_off: u64 = base_offset + increment
+        let offset: u64 = if sum_off >= alpha_len { sum_off - alpha_len } else { sum_off }
+        let written: u64 = if single_fast {
+            encode_single_unpadded(s, numbers[0u64], offset, mut out)?
+        } else {
+            encode_attempt_general(s, numbers, offset, mut out)?
+        }
+
+        if !s.is_blocked_bytes(out[0u64..written]) {
+            return written
+        }
+        increment += 1u64
+    }
+
+    fail .BlocklistMaxAttempts
+}
+
+/// Encode a single `u64` directly into `out` with zero heap allocations.
+pub fn Sqids.encode_one_into(s: Sqids, n: u64, mut out: [u8]) -> u64 fails { SqidsError } {
+    let nums: [u64; 1] = [n]
+    s.encode_into(nums, mut out)?
+}
+
+// ---------------------------------------------------------------------------
+// Owned String Encoding (`encode`, `encode_one`)
+// ---------------------------------------------------------------------------
+
+/// Upper bound on encoded byte length for `num_count` numbers under `alpha_len`.
+priv fn max_encoded_bytes(alpha_len: u64, num_count: u64, min_length: u8) -> u64 {
+    let max_digits_per_num: u64 = if alpha_len >= 62u64 {
+        11u64
+    } else if alpha_len >= 16u64 {
+        17u64
+    } else if alpha_len >= 8u64 {
+        23u64
+    } else {
+        64u64
+    }
+    let upper: u64 = 1u64 + num_count * (max_digits_per_num + 1u64)
+    let ml: u64 = min_length.to_u64()
+    if ml > upper { ml } else { upper }
+}
+
+/// Encode `numbers` into an owned `str` (100% parity with `Sqids::encode`).
+pub fn Sqids.encode(s: Sqids, numbers: [u64]) -> str fails { SqidsError } {
+    let num_count: u64 = numbers.len()
+    if num_count == 0u64 {
+        return ""
+    }
+
+    let bound: u64 = max_encoded_bytes(s.alpha_len, num_count, s.min_length_val)
+    if bound <= 320u64 {
+        let buf: [u8; 320] = [0u8; 320]
+        let wrote: u64 = s.encode_into(numbers, mut buf)?
+        return ascii_bytes_to_str(buf[0u64..wrote])
+    }
+
+    let dyn_buf: std.bytes.Bytes = std.bytes.Bytes.zeroed(bound)
+    let wrote: u64 = s.encode_into(numbers, mut dyn_buf.slice_mut(0u64, bound))?
+    dyn_buf.truncate(wrote)
+    dyn_buf.into_str_lossy()
+}
+
+/// Encode a single `u64` into an owned `str`.
+pub fn Sqids.encode_one(s: Sqids, n: u64) -> str fails { SqidsError } {
+    let nums: [u64; 1] = [n]
+    s.encode(nums)?
+}
+
+// ---------------------------------------------------------------------------
+// Decoding Helpers (Overflow-Safe Base Conversion)
+// ---------------------------------------------------------------------------
+
+/// Decode chunk 0 (`id[start..end]`) in O(1) per character directly via `s.inv_lut`
+/// without copying or reversing `s.alphabet`.
+priv fn decode_chunk0_direct(
+    s: Sqids,
+    id: [u8],
+    start: u64,
+    end: u64,
+    offset: u64,
+    base: u64,
+    max_before_mul: u64,
+) -> Option<u64> {
+    let alpha_len: u64 = s.alpha_len
+    let rev_base: u64 = alpha_len - 2u64
+    let acc: u64 = 0u64
+    let i: u64 = start
+    while i < end {
+        let orig: u64 = s.inv_lut[id[i].to_u64()].to_u64()
+        let rot: u64 = if orig >= offset { orig - offset } else { orig + alpha_len - offset }
+        let digit: u64 = rev_base - rot
+        if acc > max_before_mul {
+            return .None
+        }
+        let prod: u64 = acc * base
+        if digit > std.u64.MAX - prod {
+            return .None
+        }
+        acc = prod + digit
+        i += 1u64
+    }
+    .Some(acc)
+}
+
+/// Decode `id[start..end]` against `work_alpha[1..alpha_len]` using linear scan
+/// (fast for short 1..3-character chunks) or an on-demand stack LUT (`> 3` chars).
+priv fn decode_chunk_work(
+    id: [u8],
+    start: u64,
+    end: u64,
+    work_alpha: [u8; 128],
+    alpha_len: u64,
+    base: u64,
+    max_before_mul: u64,
+    mut chunk_lut: [u8; 128],
+) -> Option<u64> {
+    let clen: u64 = end - start
+    let acc: u64 = 0u64
+
+    if clen <= 3u64 {
+        let i: u64 = start
+        while i < end {
+            let c: u8 = id[i]
+            let p: u64 = 1u64
+            let digit: u64 = 0u64
+            while p < alpha_len {
+                if work_alpha[p] == c {
+                    digit = p - 1u64
+                    break
+                }
+                p += 1u64
+            }
+            if acc > max_before_mul {
+                return .None
+            }
+            let prod: u64 = acc * base
+            if digit > std.u64.MAX - prod {
+                return .None
+            }
+            acc = prod + digit
+            i += 1u64
+        }
+        return .Some(acc)
+    }
+
+    let p: u64 = 1u64
+    while p < alpha_len {
+        chunk_lut[work_alpha[p].to_u64()] = (p - 1u64).to_u8()
+        p += 1u64
+    }
+
+    let i: u64 = start
+    while i < end {
+        let digit: u64 = chunk_lut[id[i].to_u64()].to_u64()
+        if acc > max_before_mul {
+            return .None
+        }
+        let prod: u64 = acc * base
+        if digit > std.u64.MAX - prod {
+            return .None
+        }
+        acc = prod + digit
+        i += 1u64
+    }
+    .Some(acc)
+}
+
+// ---------------------------------------------------------------------------
+// Zero-Allocation Decoding (`decode_into`, `decode_one_bytes`)
+// ---------------------------------------------------------------------------
+
+/// Decode raw Sqid bytes `id` into caller-provided `out` slice with zero heap
+/// allocations (`@budget(max_heap_allocs: 0)`), returning the count written
+/// (up to `out.len()`).
+///
+/// Matches `sqids 0.4.2` semantics:
+/// - Empty input, prefix-only input, or any byte outside `s.alphabet` returns `0`.
+/// - Numbers overflowing `u64.MAX` are skipped (not written), matching upstream
+///   `if let Some(value) = self.to_number(...)`.
+/// - Trailing `min_length` padding terminates cleanly on the empty separator chunk.
+pub fn Sqids.decode_into(s: Sqids, id: [u8], mut out: [u64]) -> u64 {
+    let n: u64 = id.len()
+    if n == 0u64 {
+        return 0u64
+    }
+
+    // O(1)-per-byte membership validation across the full ID.
+    let vi: u64 = 0u64
+    while vi < n {
+        let b: u8 = id[vi]
+        if b >= 128u8 || s.inv_lut[b.to_u64()] == INV_MISSING {
+            return 0u64
+        }
+        vi += 1u64
+    }
+
+    if n == 1u64 {
+        return 0u64
+    }
+
+    let alpha_len: u64 = s.alpha_len
+    let base: u64 = alpha_len - 1u64
+    let max_before_mul: u64 = std.u64.MAX / base
+    let out_cap: u64 = out.len()
+    let count: u64 = 0u64
+
+    let offset: u64 = s.inv_lut[id[0u64].to_u64()].to_u64()
+    let sep0_idx: u64 = if offset == 0u64 { alpha_len - 1u64 } else { offset - 1u64 }
+    let sep0: u8 = s.alphabet[sep0_idx]
+
+    // Scan chunk 0 (`id[1..sep0_pos]`).
+    let sep0_pos: u64 = 1u64
+    while sep0_pos < n && id[sep0_pos] != sep0 {
+        sep0_pos += 1u64
+    }
+    if sep0_pos == 1u64 {
+        return 0u64
+    }
+
+    if decode_chunk0_direct(s, id, 1u64, sep0_pos, offset, base, max_before_mul) is .Some(v0) {
+        if count < out_cap {
+            out[count] = v0
+            count += 1u64
+        }
+    }
+
+    // Fast exit for single-number unpadded IDs (and trailing separator): no alphabet copy!
+    if sep0_pos + 1u64 >= n {
+        return count
+    }
+
+    // Multi-number or padded ID: materialize working alphabet, shuffle once, decode tail.
+    let work_alpha: [u8; 128] = [0u8; 128]
+    fill_rev_rotated(s.alphabet, alpha_len, offset, mut work_alpha)
+    shuffle_in_place(mut work_alpha, alpha_len)
+
+    let chunk_lut: [u8; 128] = [0u8; 128]
+    let pos: u64 = sep0_pos + 1u64
+    while pos < n {
+        let sep: u8 = work_alpha[0u64]
+        let end_pos: u64 = pos
+        while end_pos < n && id[end_pos] != sep {
+            end_pos += 1u64
+        }
+        if end_pos == pos {
+            return count
+        }
+
+        if decode_chunk_work(
+            id,
+            pos,
+            end_pos,
+            work_alpha,
+            alpha_len,
+            base,
+            max_before_mul,
+            mut chunk_lut,
+        ) is .Some(val) {
+            if count < out_cap {
+                out[count] = val
+                count += 1u64
+            }
+        }
+
+        if end_pos == n {
+            break
+        }
+        pos = end_pos + 1u64
+        if pos < n {
+            shuffle_in_place(mut work_alpha, alpha_len)
+        }
+    }
+
+    count
+}
+
+// ---------------------------------------------------------------------------
+// Owned & Convenience Decoding (`decode_bytes`, `decode`, `decode_one`, `is_canonical`)
+// ---------------------------------------------------------------------------
+
+/// Decode raw Sqid bytes `id` into an owned `Vec<u64>` with no element count cap.
+pub fn Sqids.decode_bytes(s: Sqids, id: [u8]) -> Vec<u64> {
+    let n: u64 = id.len()
+    if n == 0u64 {
+        return []
+    }
+
+    let vi: u64 = 0u64
+    while vi < n {
+        let b: u8 = id[vi]
+        if b >= 128u8 || s.inv_lut[b.to_u64()] == INV_MISSING {
+            return []
+        }
+        vi += 1u64
+    }
+
+    if n == 1u64 {
+        return []
+    }
+
+    let alpha_len: u64 = s.alpha_len
+    let base: u64 = alpha_len - 1u64
+    let max_before_mul: u64 = std.u64.MAX / base
+    let out: Vec<u64> = []
+
+    let offset: u64 = s.inv_lut[id[0u64].to_u64()].to_u64()
+    let sep0_idx: u64 = if offset == 0u64 { alpha_len - 1u64 } else { offset - 1u64 }
+    let sep0: u8 = s.alphabet[sep0_idx]
+
+    let sep0_pos: u64 = 1u64
+    while sep0_pos < n && id[sep0_pos] != sep0 {
+        sep0_pos += 1u64
+    }
+    if sep0_pos == 1u64 {
+        return move out
+    }
+
+    if decode_chunk0_direct(s, id, 1u64, sep0_pos, offset, base, max_before_mul) is .Some(v0) {
+        out.push(v0)
+    }
+
+    if sep0_pos + 1u64 >= n {
+        return move out
+    }
+
+    let work_alpha: [u8; 128] = [0u8; 128]
+    fill_rev_rotated(s.alphabet, alpha_len, offset, mut work_alpha)
+    shuffle_in_place(mut work_alpha, alpha_len)
+
+    let chunk_lut: [u8; 128] = [0u8; 128]
+    let pos: u64 = sep0_pos + 1u64
+    while pos < n {
+        let sep: u8 = work_alpha[0u64]
+        let end_pos: u64 = pos
+        while end_pos < n && id[end_pos] != sep {
+            end_pos += 1u64
+        }
+        if end_pos == pos {
+            return move out
+        }
+
+        if decode_chunk_work(
+            id,
+            pos,
+            end_pos,
+            work_alpha,
+            alpha_len,
+            base,
+            max_before_mul,
+            mut chunk_lut,
+        ) is .Some(val) {
+            out.push(val)
+        }
+
+        if end_pos == n {
+            break
+        }
+        pos = end_pos + 1u64
+        if pos < n {
+            shuffle_in_place(mut work_alpha, alpha_len)
+        }
+    }
+
+    move out
+}
+
+/// Decode a Sqid `str` into an owned `Vec<u64>` (100% parity with `Sqids::decode`).
+pub fn Sqids.decode(s: Sqids, id: str) -> Vec<u64> {
+    s.decode_bytes(id)
+}
+
+/// Decode raw Sqid bytes expecting **exactly one** `u64` (zero heap allocations).
+/// Returns `.None` if `id` is invalid, empty, overflows, or decodes to `> 1` numbers.
+pub fn Sqids.decode_one_bytes(s: Sqids, id: [u8]) -> Option<u64> {
+    let buf: [u64; 2] = [0u64; 2]
+    let n: u64 = s.decode_into(id, mut buf)
+    if n == 1u64 { .Some(buf[0u64]) } else { .None }
+}
+
+/// Decode a Sqid `str` expecting **exactly one** `u64`.
+/// Returns `.None` if `id` is invalid, empty, overflows, or decodes to `> 1` numbers.
+pub fn Sqids.decode_one(s: Sqids, id: str) -> Option<u64> {
+    s.decode_one_bytes(id)
+}
+
+/// Return `true` iff `id` decodes to a non-empty list of numbers whose canonical
+/// re-encoding matches `id` byte-for-byte.
+pub fn Sqids.is_canonical_bytes(s: Sqids, id: [u8]) -> bool {
+    if id.len() == 0u64 {
+        return false
+    }
+    let nums: Vec<u64> = s.decode_bytes(id)
+    if nums.is_empty() {
+        return false
+    }
+    if (try s.encode(nums.view_of())) is .Ok(reencoded) {
+        std.bytes.eq(id, reencoded)
+    } else {
+        false
+    }
+}
+
+/// Return `true` iff `id` decodes to a non-empty list of numbers whose canonical
+/// re-encoding matches `id` byte-for-byte.
+pub fn Sqids.is_canonical(s: Sqids, id: str) -> bool {
+    s.is_canonical_bytes(id)
+}
