@@ -5,19 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>sqids | Blood-Libs Pure Blood Library</title>
   <meta name="description" content="sqids (v0.1.0): Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep official Sqids short unique ID codec: 128B inline alphabet + O(1) inverse LUT, ful">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="author" content="Blood-Libs">
+  <meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F1013" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://blood-libs.github.io/sqids/">
+  <link rel="alternate" hreflang="en" href="https://blood-libs.github.io/sqids/">
+  <link rel="alternate" hreflang="x-default" href="https://blood-libs.github.io/sqids/">
+  <meta property="og:url" content="https://blood-libs.github.io/sqids/">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="sitemap" type="application/xml" href="./sitemap.xml">
+  <link rel="alternate" type="text/plain" href="./llms.txt" title="LLM Context">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="Blood-Libs">
   <meta property="og:title" content="sqids | Blood-Libs Pure Blood Library">
   <meta property="og:description" content="sqids (v0.1.0): Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep official Sqids short unique ID codec: 128B inline alphabet + O(1) inverse LUT, ful">
-  <meta property="og:url" content="https://blood-libs.github.io/sqids/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://blood-libs.github.io/assets/social-preview-org.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Blood-Libs: sqids pure Blood library documentation and benchmarks">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="sqids | Blood-Libs Pure Blood Library">
   <meta name="twitter:description" content="sqids (v0.1.0): Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep official Sqids short unique ID codec: 128B inline alphabet + O(1) inverse LUT, ful">
-  <script>(function(){try{var t=localStorage.getItem("blood-libs-theme");if(!t){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+  <meta name="twitter:image" content="https://blood-libs.github.io/assets/social-preview-org.png">
+  <meta name="twitter:image:alt" content="Blood-Libs: sqids pure Blood library documentation and benchmarks">
+  <script>(function(){try{var d=document.documentElement;d.classList.add("js-anim");var t=localStorage.getItem("blood-libs-theme");if(!t){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}d.setAttribute("data-theme",t);}catch(e){}})();</script>
   <link rel="stylesheet" href="./style.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"sqids","description":"Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep official Sqids short unique ID codec: 128B inline alphabet + O(1) inverse LUT, full 560-word default blocklist with O(1) digram index, @budget(max_heap_allocs: 0) & 100% sqids 0.4.2 parity","version":"v0.1.0","programmingLanguage":"Blood","codeRepository":"https://github.com/Blood-Libs/sqids","url":"https://blood-libs.github.io/sqids/","license":"https://opensource.org/licenses/MIT","keywords":["blood","blood-lang","encoding","hashids","short-id","sqids","wasm32","zero-alloc","zero-unsafe"],"dateModified":"2026-12-31","funder":{"@type":"Organization","@id":"https://nerdofertas.com/#organization","name":"Nerd Ofertas","url":"https://nerdofertas.com/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://blood-libs.github.io/#organization","name":"Blood-Libs","url":"https://blood-libs.github.io/","sameAs":["https://github.com/Blood-Libs"],"sponsor":{"@type":"Organization","@id":"https://nerdofertas.com/#organization","name":"Nerd Ofertas","url":"https://nerdofertas.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blood-Libs","item":"https://blood-libs.github.io/"},{"@type":"ListItem","position":2,"name":"sqids","item":"https://blood-libs.github.io/sqids/"}]},{"@type":"SoftwareSourceCode","@id":"https://blood-libs.github.io/sqids/#software","name":"sqids","description":"Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep official Sqids short unique ID codec: 128B inline alphabet + O(1) inverse LUT, full 560-word default blocklist with O(1) digram index, @budget(max_heap_allocs: 0) & 100% sqids 0.4.2 parity","version":"v0.1.0","programmingLanguage":"Blood","runtimePlatform":["Linux x86_64","wasm32-unknown-unknown"],"codeRepository":"https://github.com/Blood-Libs/sqids","url":"https://blood-libs.github.io/sqids/","license":"https://opensource.org/licenses/MIT","keywords":["blood","blood-lang","encoding","hashids","short-id","sqids","wasm32","zero-alloc","zero-unsafe"],"dateModified":"2026-12-31","publisher":{"@id":"https://blood-libs.github.io/#organization"},"isPartOf":{"@id":"https://blood-libs.github.io/#collection"},"funder":{"@type":"Organization","@id":"https://nerdofertas.com/#organization","name":"Nerd Ofertas","url":"https://nerdofertas.com/"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I install sqids?","acceptedAnswer":{"@type":"Answer","text":"Run blood pkg add github:Blood-Libs/sqids@v0.1.0 with Blood v0.0.26, or add Dep { name: \"sqids\", caps: [] } inside your project's package.blood. The latest tagged release is v0.1.0."}},{"@type":"Question","name":"Does sqids compile to freestanding WASM32 without host imports?","acceptedAnswer":{"@type":"Answer","text":"Yes. sqids compiles to freestanding wasm32-unknown-unknown with 0 host imports at 9.0 KiB (Oz gzip) and runs in 10.08 ms on Node v22 V8, compared with 81.54 ms and 49.6 KiB (-82%) for Rust 1.101."}},{"@type":"Question","name":"How fast is sqids compared to Rust 1.101?","acceptedAnswer":{"@type":"Answer","text":"On AMD Ryzen 9 9950X3D (Ubuntu 24.04, Blood v0.0.26, rustc 1.101.0), Blood is 3.56x faster than Rust 1.101 natively: 10.29 ms vs 36.67 ms per call (15 ABBA rounds, FNV-1a parity 3852831111394397275). Blood ELF size is 168.6 KiB (-57% vs Rust 396.4 KiB) and peak RSS is 1892 KiB (-12% vs Rust 2152 KiB). All 63/63 native LLVM tests pass (0.73s)."}},{"@type":"Question","name":"What license and upstream project apply to sqids?","acceptedAnswer":{"@type":"Answer","text":"It is an independent clean-room Blood port inspired by sqids 0.4.2, distributed under the MIT license. Attribution details live in NOTICE.md in the repository. Maintenance and hosting are sponsored by Nerd Ofertas."}},{"@type":"Question","name":"Where can I inspect the source code and tests for sqids?","acceptedAnswer":{"@type":"Answer","text":"Browse all 7 .blood files (2,754 LOC, 1 public functions, 6 public types/constants, and 2 test files) in the API & Modules section on this page or on GitHub."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -29,22 +44,24 @@
         <span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-current">sqids</span>
       </div>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <a href="#install">Install</a><a href="#benchmarks">Benchmarks</a><a href="#documentation">Docs</a><a href="#api">API</a><a href="#changelog">Changelog</a><a href="https://github.com/Blood-Libs/sqids" rel="noopener">GitHub</a>
+        <a href="#install">Install</a><a href="#benchmarks">Benchmarks</a><a href="#documentation">Docs</a><a href="#api">API</a><a href="#faq">FAQ</a><a href="https://github.com/Blood-Libs/sqids" rel="noopener">GitHub</a>
       </nav>
       <div class="header-actions">
         <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to dark theme">
-          <span class="theme-label">Dark</span>
+          <span class="theme-icon" aria-hidden="true"><svg class="icon-moon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="theme-label">Dark</span>
         </button>
         <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation menu">
           Menu
         </button>
       </div>
     </div>
+    <div class="read-progress" aria-hidden="true"></div>
   </header>
   <main id="main">
     
     <section class="masthead">
-      <div class="container">
+      <div class="container masthead-stagger">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Blood-Libs</a></li><li><span aria-current="page">sqids</span></li></ol></nav>
         <h1>sqids</h1>
         <p class="masthead-sub">Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep official Sqids short unique ID codec: 128B inline alphabet + O(1) inverse LUT, full 560-word default blocklist with O(1) digram index, @budget(max_heap_allocs: 0) &amp; 100% sqids 0.4.2 parity</p>
         <div class="meta-line"><span>Version <strong class="mono">v0.1.0</strong></span><span>License <strong>MIT</strong></span><span>Purity <strong class="mono">caps: []</strong>, 0 unsafe</span><span>Target <strong class="mono">wasm32-unknown-unknown</strong></span><span>Tests <strong class="tnum">63/63 native passed</strong> (0.73s)</span><span>Upstream <strong>sqids 0.4.2</strong></span></div>
@@ -53,6 +70,7 @@
           <a class="btn-quiet" href="https://github.com/Blood-Libs/sqids/releases/tag/v0.1.0" rel="noopener">Release v0.1.0</a>
           <a class="btn-quiet" href="../benchmarks/">All benchmarks</a>
         </div>
+        <nav class="toc-bar" aria-label="On this page"><span class="toc-label">On this page</span><a href="#install">Install</a><a href="#benchmarks">Benchmarks</a><a href="#documentation">Docs</a><a href="#api">API</a><a href="#changelog">Changelog</a><a href="#faq">FAQ</a></nav>
       </div>
     </section>
 
@@ -84,11 +102,11 @@
       </section>
 
       
-        <section class="section" id="benchmarks">
+        <section class="section" id="benchmarks" data-reveal>
           <h2>Benchmarks vs Rust 1.101</h2>
           <p class="section-lead">Measured on AMD Ryzen 9 9950X3D (Ubuntu 24.04, Blood v0.0.26, rustc 1.101.0) with deterministic fixtures and exact FNV-1a parity checksums. Full suite in <a href="../benchmarks/">Blood-Libs Benchmarks</a>.</p>
           <div class="bench-grid">
-            <div class="bench-panel">
+            <div class="bench-panel" data-bar-anim>
               <div class="bench-panel-head">
                 <span class="bench-panel-title">Native x86_64 latency</span>
                 <span class="bench-verdict is-blood">Blood 3.56x faster</span>
@@ -98,7 +116,7 @@
               <p class="bench-note">4 iters per sample, 15 ABBA rounds, lower is faster.</p>
             </div>
             
-            <div class="bench-panel">
+            <div class="bench-panel" data-bar-anim>
               <div class="bench-panel-head">
                 <span class="bench-panel-title">WASM32 freestanding (Node v22 V8)</span>
                 <span class="bench-verdict is-blood">Blood 8.09x faster</span>
@@ -107,7 +125,7 @@
               <div class="bar-row"><span class="bar-label">Rust</span><div class="bar-track"><div class="bar-fill rust" style="width:100.0%"></div></div><span class="bar-val">81.54 ms</span></div>
               <p class="bench-note">4 iters per sample, 0 host imports, lower is faster.</p>
             </div>
-            <div class="bench-panel">
+            <div class="bench-panel" data-bar-anim>
               <div class="bench-panel-head">
                 <span class="bench-panel-title">Native ELF binary size</span>
                 <span class="bench-verdict is-blood">-57% vs Rust</span>
@@ -116,7 +134,7 @@
               <div class="bar-row"><span class="bar-label">Rust</span><div class="bar-track"><div class="bar-fill rust" style="width:100.0%"></div></div><span class="bar-val">396.4 KiB</span></div>
               <p class="bench-note">WASM Oz gzip: <strong>9.0 KiB</strong> vs Rust 49.6 KiB (-82%)</p>
             </div>
-            <div class="bench-panel">
+            <div class="bench-panel" data-bar-anim>
               <div class="bench-panel-head">
                 <span class="bench-panel-title">Native peak RSS</span>
                 <span class="bench-verdict is-blood">-12% vs Rust</span>
@@ -139,11 +157,11 @@
       <section class="section" id="documentation">
         <h2>Documentation</h2>
         <div class="prose"><p>Clean-room, zero-allocation <strong>Sqids short unique ID library</strong> in pure <strong>Blood <code>v0.0.26</code></strong> with full bit-for-bit parity against <a href="https://github.com/sqids/sqids-rust" rel="noopener"><code>sqids/sqids-rust</code></a> (<code>sqids</code> <code>0.4.2</code>, 543K+ downloads, <code>MIT</code>).</p>
-<h2 id="doc-capabilities-scope">Capabilities &amp; Scope<a class="heading-anchor" href="#doc-capabilities-scope" aria-label="Link to section">#</a></h2>
+<h2 id="doc-capabilities-scope">Capabilities &amp; Scope<a class="heading-anchor" href="#doc-capabilities-scope" aria-label="Copy link to section">#</a></h2>
 <ul><li><strong>Core Generator &amp; Fluent Builder (<code>types.blood</code>):</strong></li><li><code>DEFAULT_ALPHABET</code> (<code>62</code> URL-safe ASCII alphanumeric characters).</li><li><code>Sqids.default()</code>, <code>Sqids.with_min_length(u8)</code>, <code>Sqids.from_parts(alphabet, min_length, use_default_blocklist)</code> — <strong>zero heap allocations</strong> on construction for any valid alphabet (<code>3..=128</code> unique 1-byte ASCII bytes).</li><li><code>Sqids.builder()</code> (<code>SqidsBuilder</code>) with <code>.alphabet(str)</code>, <code>.min_length(u8)</code>, <code>.blocklist([str])</code>, <code>.blocklist_vec(Vec&lt;str&gt;)</code>, <code>.empty_blocklist()</code>, and <code>.build()</code>.</li><li>Typed <code>SqidsError</code> (<code>AlphabetMultibyteCharacters</code>, <code>AlphabetLength</code>, <code>AlphabetUniqueCharacters</code>, <code>BlocklistMaxAttempts</code>, <code>BufferTooSmall</code>) with exact upstream error messages via <code>.message()</code>.</li><li><strong>Complete 560-Word Zero-Heap Default Blocklist (<code>blocklist_tables.blood</code>, <code>blocklist.blood</code>):</strong></li><li>Includes all <strong>560</strong> official words from <code>sqids 0.4.2</code> <code>src/blocklist.json</code> in compact static tables (<code>~9.3 KiB</code> total) — zero runtime JSON parsing and zero heap allocation.</li><li>Exact Sqids specification matching rules:</li><li><strong>Bucket A (7 len-3 words):</strong> exact case-insensitive equality (<code>id.len() == 3</code>) via packed 24-bit comparison.</li><li><strong>Bucket B (358 digit-containing words, len &gt;= 4):</strong> O(1) 2-char prefix &amp; suffix digram lookup (<code>starts_with</code> / <code>ends_with</code> only).</li><li><strong>Bucket C (195 letter-only words, len &gt;= 4):</strong> maximal <code>&#x27;a&#x27;..=&#x27;z&#x27;</code> run skipping (<code>&lt; 4</code> skipped in O(1)) + O(1) 2-letter digram lookup with 4-byte fast rejection (<code>contains</code>).</li><li>Automatic alphabet subset filtering (zero heap allocation even for custom subset alphabets like hex <code>&quot;0123456789abcdef&quot;</code>).</li><li><code>default_blocklist() -&gt; Vec&lt;str&gt;</code> returns all 560 sorted official words.</li><li><strong>High-Performance Zero-Alloc &amp; Owned Codec (<code>codec.blood</code>):</strong></li><li>Inline <code>[u8; 128]</code> shuffled alphabet + <code>[u8; 128]</code> O(1) inverse ASCII lookup table (eliminates <code>HashSet&lt;char&gt;</code> allocation and linear <code>position()</code> scans on every <code>decode</code>).</li><li>Single-number fast paths avoid alphabet buffer copies in both <code>encode_into</code> and <code>decode_into</code>.</li><li><strong>Zero-allocation hot API (<code>@budget(max_heap_allocs: 0)</code>):</strong> <code>encode_into</code>, <code>encode_one_into</code>, <code>decode_into</code>, <code>decode_one_bytes</code>, <code>is_blocked_bytes</code>.</li><li><strong>Ergonomic owned API:</strong> <code>encode</code>, <code>encode_one</code>, <code>decode</code>, <code>decode_bytes</code>, <code>decode_one</code>, <code>is_blocked</code>, <code>is_canonical</code>, <code>is_canonical_bytes</code>.</li></ul>
-<h2 id="doc-design-highlights">Design Highlights<a class="heading-anchor" href="#doc-design-highlights" aria-label="Link to section">#</a></h2>
+<h2 id="doc-design-highlights">Design Highlights<a class="heading-anchor" href="#doc-design-highlights" aria-label="Copy link to section">#</a></h2>
 <ul><li><strong>Pure &amp; freestanding:</strong> <code>caps: []</code>, <code>0 unsafe</code>, <code>0 extern service</code>, <strong>0 external dependencies</strong> (<code>std</code> only) — compiles identically on native LLVM, BIR VM, and freestanding <code>wasm32-unknown-unknown</code> (<code>0</code> host imports).</li><li><strong>Proven zero-allocation hot paths (<code>@budget(max_heap_allocs: 0)</code>):</strong> construction (<code>Sqids.default</code>, <code>with_min_length</code>, <code>from_parts</code>), <code>encode_into</code> (including <code>DEFAULT_BLOCKLIST</code> collisions and <code>min_length</code> padding), <code>decode_into</code>, <code>decode_one_bytes</code>, and <code>is_blocked_bytes</code> all pass <code>@budget(max_heap_allocs: 0)</code> verification in the Blood BIR VM.</li><li><strong>64-bit exact across native and WASM32:</strong> uses full 64-bit <code>v % alpha_len</code> for offset calculation on all targets (avoiding the 32-bit <code>v as usize</code> truncation in upstream <code>sqids 0.4.2</code> on <code>wasm32</code>).</li><li><strong>Verified &amp; fuzz-hardened:</strong> 63 tests across <code>sqids_tests.blood</code> and <code>budget_property_tests.blood</code> porting 100% of the official <code>sqids 0.4.2</code> test suites (<code>encoding</code>, <code>alphabet</code>, <code>minlength</code>, <code>blocklist</code>), exhaustive 560-word default blocklist verification, 6 <code>@budget(max_heap_allocs: 0)</code> proofs, 6 <code>std.Tape</code> property tests, and 3 zero-trap fuzz suites.</li></ul>
-<h2 id="doc-installation">Installation<a class="heading-anchor" href="#doc-installation" aria-label="Link to section">#</a></h2>
+<h2 id="doc-installation">Installation<a class="heading-anchor" href="#doc-installation" aria-label="Copy link to section">#</a></h2>
 <p>Add <code>sqids</code> to your <code>package.blood</code>:</p>
 <div class="copy-block"><div class="copy-head"><span class="mono">blood</span><button type="button" class="copy-btn" data-copy="doc-code-1" aria-label="Copy blood snippet">Copy</button></div><pre><code id="doc-code-1"><span class="tok-kw">Package</span> {
     name: <span class="tok-str">&quot;my_app&quot;</span>
@@ -153,8 +171,8 @@
     ]
     caps: []
 }</code></pre></div>
-<h2 id="doc-quick-start">Quick Start<a class="heading-anchor" href="#doc-quick-start" aria-label="Link to section">#</a></h2>
-<h3 id="doc-encode-decode">Encode &amp; Decode<a class="heading-anchor" href="#doc-encode-decode" aria-label="Link to section">#</a></h3>
+<h2 id="doc-quick-start">Quick Start<a class="heading-anchor" href="#doc-quick-start" aria-label="Copy link to section">#</a></h2>
+<h3 id="doc-encode-decode">Encode &amp; Decode<a class="heading-anchor" href="#doc-encode-decode" aria-label="Copy link to section">#</a></h3>
 <div class="copy-block"><div class="copy-head"><span class="mono">blood</span><button type="button" class="copy-btn" data-copy="doc-code-2" aria-label="Copy blood snippet">Copy</button></div><pre><code id="doc-code-2"><span class="tok-kw">let</span> s: sqids.Sqids = sqids.Sqids.default()
 
 <span class="tok-kw">let</span> id: <span class="tok-type">str</span> = s.encode([<span class="tok-num">1u64</span>, <span class="tok-num">2u64</span>, <span class="tok-num">3u64</span>])?
@@ -162,7 +180,7 @@
 
 <span class="tok-kw">let</span> nums: <span class="tok-type">Vec</span>&lt;<span class="tok-type">u64</span>&gt; = s.decode(id)
 <span class="tok-kw">assert</span> nums.len() == <span class="tok-num">3u64</span> &amp;&amp; nums[<span class="tok-num">0u64</span>] == <span class="tok-num">1u64</span> &amp;&amp; nums[<span class="tok-num">1u64</span>] == <span class="tok-num">2u64</span> &amp;&amp; nums[<span class="tok-num">2u64</span>] == <span class="tok-num">3u64</span></code></pre></div>
-<h3 id="doc-custom-alphabet-minimum-length-blocklist">Custom Alphabet, Minimum Length &amp; Blocklist<a class="heading-anchor" href="#doc-custom-alphabet-minimum-length-blocklist" aria-label="Link to section">#</a></h3>
+<h3 id="doc-custom-alphabet-minimum-length-blocklist">Custom Alphabet, Minimum Length &amp; Blocklist<a class="heading-anchor" href="#doc-custom-alphabet-minimum-length-blocklist" aria-label="Copy link to section">#</a></h3>
 <div class="copy-block"><div class="copy-head"><span class="mono">blood</span><button type="button" class="copy-btn" data-copy="doc-code-3" aria-label="Copy blood snippet">Copy</button></div><pre><code id="doc-code-3"><span class="tok-kw">let</span> s: sqids.Sqids = sqids.Sqids.builder()
     .alphabet(<span class="tok-str">&quot;0123456789abcdef&quot;</span>)
     .min_length(<span class="tok-num">8u8</span>)
@@ -173,7 +191,7 @@
 <span class="tok-kw">assert</span> id.len() &gt;= <span class="tok-num">8u64</span>
 <span class="tok-kw">assert</span> !s.is_blocked(id)
 <span class="tok-kw">assert</span> s.decode(id).len() == <span class="tok-num">3u64</span></code></pre></div>
-<h3 id="doc-zero-allocation-encoding-decoding">Zero-Allocation Encoding &amp; Decoding<a class="heading-anchor" href="#doc-zero-allocation-encoding-decoding" aria-label="Link to section">#</a></h3>
+<h3 id="doc-zero-allocation-encoding-decoding">Zero-Allocation Encoding &amp; Decoding<a class="heading-anchor" href="#doc-zero-allocation-encoding-decoding" aria-label="Copy link to section">#</a></h3>
 <div class="copy-block"><div class="copy-head"><span class="mono">blood</span><button type="button" class="copy-btn" data-copy="doc-code-4" aria-label="Copy blood snippet">Copy</button></div><pre><code id="doc-code-4"><span class="tok-kw">let</span> s: sqids.Sqids = sqids.Sqids.default()
 <span class="tok-kw">let</span> id_buf: [<span class="tok-type">u8</span>; <span class="tok-num">64</span>] = [<span class="tok-num">0u8</span>; <span class="tok-num">64</span>]
 <span class="tok-kw">let</span> dec_buf: [<span class="tok-type">u64</span>; <span class="tok-num">4</span>] = [<span class="tok-num">0u64</span>; <span class="tok-num">4</span>]
@@ -184,48 +202,60 @@
 
 <span class="tok-kw">let</span> count: <span class="tok-type">u64</span> = s.decode_into(id_buf[<span class="tok-num">0u64</span>..n], <span class="tok-kw">mut</span> dec_buf)
 <span class="tok-kw">assert</span> count == <span class="tok-num">1u64</span> &amp;&amp; dec_buf[<span class="tok-num">0u64</span>] == <span class="tok-num">4_572_721u64</span></code></pre></div>
-<h2 id="doc-parity-coverage-vs-upstream-sqids-042">Parity &amp; Coverage vs Upstream <code>sqids 0.4.2</code><a class="heading-anchor" href="#doc-parity-coverage-vs-upstream-sqids-042" aria-label="Link to section">#</a></h2>
+<h2 id="doc-parity-coverage-vs-upstream-sqids-042">Parity &amp; Coverage vs Upstream <code>sqids 0.4.2</code><a class="heading-anchor" href="#doc-parity-coverage-vs-upstream-sqids-042" aria-label="Copy link to section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th>Capability</th><th>Upstream <code>sqids 0.4.2</code></th><th><code>sqids</code> <code>v0.1.0</code></th></tr></thead><tbody><tr><td><code>DEFAULT_ALPHABET</code> (<code>62</code> chars) &amp; deterministic <code>shuffle</code></td><td>Yes</td><td>Yes (bit-for-bit)</td></tr><tr><td>Complete 560-word <code>DEFAULT_BLOCKLIST</code></td><td>Yes (<code>serde_json</code> runtime parse)</td><td>Yes (static zero-heap digram tables)</td></tr><tr><td><code>Sqids.default()</code>, <code>Sqids.builder()</code> (<code>alphabet</code>, <code>min_length</code>, <code>blocklist</code>)</td><td>Yes</td><td>Yes (<code>+ from_parts</code>, <code>with_min_length</code>, <code>empty_blocklist</code>)</td></tr><tr><td>Alphabet validation (<code>Multibyte</code>, <code>Length &lt; 3</code>, <code>Unique</code>)</td><td>Yes</td><td>Yes (identical error priority)</td></tr><tr><td><code>min_length</code> padding (<code>0..=255</code>)</td><td>Yes</td><td>Yes (bit-for-bit)</td></tr><tr><td>Exact blocklist matching rules (len 3 / digits / substring / case-insensitive)</td><td>Yes</td><td>Yes (bit-for-bit, zero-alloc)</td></tr><tr><td><code>BlocklistMaxAttempts</code> error on exhaustion</td><td>Yes</td><td>Yes</td></tr><tr><td><code>encode</code> / <code>decode</code> (<code>u64.MAX</code>, empty, invalid chars, overflow)</td><td>Yes</td><td>Yes (bit-for-bit, overflow skip parity)</td></tr><tr><td>Zero-allocation <code>encode_into</code>, <code>decode_into</code>, <code>is_blocked_bytes</code></td><td>No</td><td>Yes (<code>@budget(max_heap_allocs: 0)</code>)</td></tr><tr><td>Convenience <code>encode_one</code>, <code>decode_one</code>, <code>is_canonical</code></td><td>No</td><td>Yes</td></tr><tr><td>Zero external dependencies &amp; freestanding <code>wasm32</code></td><td>Uses <code>serde_json</code>, <code>derive_builder</code>, <code>thiserror</code></td><td><code>std</code> only (<code>caps: []</code>, <code>0 unsafe</code>)</td></tr></tbody></table></div>
-<h2 id="doc-known-limitations">Known Limitations<a class="heading-anchor" href="#doc-known-limitations" aria-label="Link to section">#</a></h2>
+<h2 id="doc-known-limitations">Known Limitations<a class="heading-anchor" href="#doc-known-limitations" aria-label="Copy link to section">#</a></h2>
 <ul><li>Custom blocklist words are filtered strictly on single-byte ASCII (<code>&lt; 0x80</code>), which covers every valid Sqids alphabet (since Sqids forbids multibyte alphabet characters). Rare non-ASCII Unicode code points that case-fold to ASCII (such as Kelvin sign <code>U+212A</code> <code>&#x27;K&#x27;</code>) are ignored when passed in a custom blocklist.</li><li><code>decode_into(id, mut out)</code> writes at most <code>out.len()</code> decoded integers; callers decoding unbounded tuples should use <code>decode</code> / <code>decode_bytes</code>.</li></ul>
-<h2 id="doc-benchmarks-blood-v0026-pkg-v010-vs-rust-1101">Benchmarks (Blood <code>v0.0.26</code> / pkg <code>v0.1.0</code> vs Rust <code>1.101</code>)<a class="heading-anchor" href="#doc-benchmarks-blood-v0026-pkg-v010-vs-rust-1101" aria-label="Link to section">#</a></h2>
+<h2 id="doc-benchmarks-blood-v0026-pkg-v010-vs-rust-1101">Benchmarks (Blood <code>v0.0.26</code> / pkg <code>v0.1.0</code> vs Rust <code>1.101</code>)<a class="heading-anchor" href="#doc-benchmarks-blood-v0026-pkg-v010-vs-rust-1101" aria-label="Copy link to section">#</a></h2>
 <p>Measured on Linux x86_64 (AMD Ryzen 9 9950X3D, Ubuntu 24.04 Docker, Clang 18.1.3, LLD/<code>wasm-ld</code> 18.1.3, <code>rustc 1.101.0</code>, Node.js v22.24.0 V8, <code>wasm-opt</code> 108, <code>gzip -9 -n</code>) against <code>sqids</code> 0.4.2 using identical fixtures, identical FNV-1a 64-bit output checksums (<code>3852831111394397275</code>), ABBA interleaving, and <code>5×</code> liveness gates. Full harness and all 290 libraries: <a href="../benchmarks/"><code>Blood-Libs/benchmarks</code></a>.</p>
 <p><strong>Workload:</strong> 285-sqids Benchmark Workload (Deterministic Multi-Profile Sqids Encode + Blocklist + Decode)</p>
 <div class="table-wrap"><table><thead><tr><th>Metric</th><th class="num">Blood <code>v0.0.26</code> (<code>0 unsafe</code>)</th><th class="num">Rust <code>1.101</code> (<code>lto=fat</code>)</th><th>Comparison</th></tr></thead><tbody><tr><td><strong>Native x86_64 speed</strong> (median, 15 ABBA)</td><td class="num">10.293 ms/call</td><td class="num">36.674 ms/call</td><td><strong>Blood 3.56× faster</strong></td></tr><tr><td><strong>Native Peak RSS</strong> (<code>/usr/bin/time -v</code>)</td><td class="num">1892 KiB</td><td class="num">2152 KiB</td><td>-12%</td></tr><tr><td><strong>Native ELF binary</strong> (stripped release)</td><td class="num">168.6 KiB</td><td class="num">396.4 KiB</td><td>-57%</td></tr><tr><td><strong>Release build time</strong> (cold)</td><td class="num">1.3s</td><td class="num">5.3s</td><td>4.1× faster Blood build</td></tr><tr><td><strong>WASM32 speed</strong> (Node V8, 0 host imports)</td><td class="num">10.078 ms/call</td><td class="num">81.544 ms/call</td><td><strong>Blood 8.09× faster</strong></td></tr><tr><td><strong>WASM32 <code>speed</code> size</strong> (raw / <code>gzip -9 -n</code>)</td><td class="num">25.5 KiB / <strong>10.6 KiB</strong></td><td class="num">145.3 KiB / 63.5 KiB</td><td>-83% gzip</td></tr><tr><td><strong>WASM32 <code>size + wasm-opt -Oz</code></strong> (raw / gz)</td><td class="num">20.0 KiB / <strong>9.0 KiB</strong></td><td class="num">109.3 KiB / 49.6 KiB</td><td>-82% gzip</td></tr><tr><td><strong>Native LLVM test suite</strong> (<code>--engine native</code>)</td><td class="num"><code>ok listed=0 picked=63 executed=63 passed=63 failed=0 skipped=0 refused=0</code> (0.73s)</td><td class="num">—</td><td>0 failed, 0 refused</td></tr></tbody></table></div>
 <blockquote><p><strong>Honest note:</strong> <strong>Blood is 3.56× faster natively</strong> (<code>10.293 ms</code> vs <code>36.674 ms</code>) and <strong>Blood is 8.09× faster in WASM32</strong> (-82% <code>Oz</code> gz), with <code>0 unsafe</code>, <code>caps: []</code>, -57% native ELF, and -12% Peak RSS.</p></blockquote>
-<h2 id="doc-credits-license">Credits &amp; License<a class="heading-anchor" href="#doc-credits-license" aria-label="Link to section">#</a></h2>
+<h2 id="doc-credits-license">Credits &amp; License<a class="heading-anchor" href="#doc-credits-license" aria-label="Copy link to section">#</a></h2>
 <ul><li>Licensed under the <strong>MIT License</strong> (see <a href="https://github.com/Blood-Libs/sqids/blob/main/LICENSE" rel="noopener"><code>LICENSE</code></a>).</li><li>Upstream attribution and specification notes are documented in <a href="https://github.com/Blood-Libs/sqids/blob/main/NOTICE.md" rel="noopener"><code>NOTICE.md</code></a>.</li></ul></div>
       </section>
 
       
-    <section class="section" id="api">
+    <section class="section" id="api" data-reveal>
       <h2>API &amp; Modules</h2>
       <p class="section-lead">7 Blood files, 2,754 LOC, 1 public functions, and 6 public types/constants extracted directly from <span class="mono">main</span>.</p>
       
       <div class="toolbar">
         <div class="field field-search">
-          <label for="mod-search">Filter modules and symbols</label>
-          <input id="mod-search" class="input" type="search" placeholder="Search file path, pub fn, struct, enum..." autocomplete="off">
+          <label for="mod-search">Filter modules and symbols <span class="kbd-hint" aria-hidden="true">/</span></label>
+          <input id="mod-search" class="input" type="search" placeholder="Search file path, pub fn, struct, enum..." data-shortcut-search autocomplete="off">
         </div>
       </div>
       <div class="results-bar">
         <span id="mod-count">Showing 6 of 6 files</span>
       </div>
       <div class="module-list" id="mod-list">
-        <details class="module-row" data-search="blocklist.blood pub fn default_blocklist() -&gt; vec&lt;str&gt; "><summary><span class="mod-file">blocklist.blood</span><span class="mod-meta mod-hide-sm">459 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">1 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> default_blocklist() -&gt; <span class="tok-type">Vec</span>&lt;<span class="tok-type">str</span>&gt;</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/sqids/blob/main/blocklist.blood" rel="noopener">View blocklist.blood on GitHub</a></p></div></details><details class="module-row" data-search="blocklist_tables.blood  pub const default_blocklist_len"><summary><span class="mod-file">blocklist_tables.blood</span><span class="mod-meta mod-hide-sm">38 LOC</span><span class="mod-meta mod-hide-sm">1 types</span><span class="mod-meta">0 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public types & constants</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">const</span> DEFAULT_BLOCKLIST_LEN</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/sqids/blob/main/blocklist_tables.blood" rel="noopener">View blocklist_tables.blood on GitHub</a></p></div></details><details class="module-row" data-search="codec.blood  "><summary><span class="mod-file">codec.blood</span><span class="mod-meta mod-hide-sm">606 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">0 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Internal or re-export module. Inspect full source on GitHub.</p><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/sqids/blob/main/codec.blood" rel="noopener">View codec.blood on GitHub</a></p></div></details><details class="module-row" data-search="types.blood  pub const default_alphabet pub enum sqidserror pub enum blocklistmode pub struct sqids pub struct sqidsbuilder"><summary><span class="mod-file">types.blood</span><span class="mod-meta mod-hide-sm">446 LOC</span><span class="mod-meta mod-hide-sm">5 types</span><span class="mod-meta">0 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public types & constants</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">const</span> DEFAULT_ALPHABET</li><li><span class="tok-kw">pub</span> <span class="tok-kw">enum</span> SqidsError</li><li><span class="tok-kw">pub</span> <span class="tok-kw">enum</span> BlocklistMode</li><li><span class="tok-kw">pub</span> <span class="tok-kw">struct</span> Sqids</li><li><span class="tok-kw">pub</span> <span class="tok-kw">struct</span> SqidsBuilder</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/sqids/blob/main/types.blood" rel="noopener">View types.blood on GitHub</a></p></div></details><details class="module-row" data-search="budget_property_tests.blood test suite"><summary><span class="mod-file">budget_property_tests.blood</span><span class="mod-meta mod-hide-sm">431 LOC</span><span class="mod-meta mod-hide-sm">Test suite</span><span class="mod-meta">0 tests</span></summary><div class="mod-body"><p style="margin:0;font-size:0.8125rem;">Verification test file. <a href="https://github.com/Blood-Libs/sqids/blob/main/budget_property_tests.blood" rel="noopener">View budget_property_tests.blood on GitHub</a></p></div></details><details class="module-row" data-search="sqids_tests.blood test suite"><summary><span class="mod-file">sqids_tests.blood</span><span class="mod-meta mod-hide-sm">774 LOC</span><span class="mod-meta mod-hide-sm">Test suite</span><span class="mod-meta">0 tests</span></summary><div class="mod-body"><p style="margin:0;font-size:0.8125rem;">Verification test file. <a href="https://github.com/Blood-Libs/sqids/blob/main/sqids_tests.blood" rel="noopener">View sqids_tests.blood on GitHub</a></p></div></details>
+        <details class="module-row" data-search="blocklist.blood pub fn default_blocklist() -&gt; vec&lt;str&gt; "><summary><span class="mod-file">blocklist.blood</span><span class="mod-meta mod-hide-sm">459 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">1 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> default_blocklist() -&gt; <span class="tok-type">Vec</span>&lt;<span class="tok-type">str</span>&gt;</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/sqids/blob/main/blocklist.blood" rel="noopener">View blocklist.blood on GitHub</a></p></div></details><details class="module-row" data-search="blocklist_tables.blood  pub const default_blocklist_len"><summary><span class="mod-file">blocklist_tables.blood</span><span class="mod-meta mod-hide-sm">38 LOC</span><span class="mod-meta mod-hide-sm">1 types</span><span class="mod-meta">0 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public types &amp; constants</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">const</span> DEFAULT_BLOCKLIST_LEN</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/sqids/blob/main/blocklist_tables.blood" rel="noopener">View blocklist_tables.blood on GitHub</a></p></div></details><details class="module-row" data-search="codec.blood  "><summary><span class="mod-file">codec.blood</span><span class="mod-meta mod-hide-sm">606 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">0 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Internal or re-export module. Inspect full source on GitHub.</p><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/sqids/blob/main/codec.blood" rel="noopener">View codec.blood on GitHub</a></p></div></details><details class="module-row" data-search="types.blood  pub const default_alphabet pub enum sqidserror pub enum blocklistmode pub struct sqids pub struct sqidsbuilder"><summary><span class="mod-file">types.blood</span><span class="mod-meta mod-hide-sm">446 LOC</span><span class="mod-meta mod-hide-sm">5 types</span><span class="mod-meta">0 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public types &amp; constants</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">const</span> DEFAULT_ALPHABET</li><li><span class="tok-kw">pub</span> <span class="tok-kw">enum</span> SqidsError</li><li><span class="tok-kw">pub</span> <span class="tok-kw">enum</span> BlocklistMode</li><li><span class="tok-kw">pub</span> <span class="tok-kw">struct</span> Sqids</li><li><span class="tok-kw">pub</span> <span class="tok-kw">struct</span> SqidsBuilder</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/sqids/blob/main/types.blood" rel="noopener">View types.blood on GitHub</a></p></div></details><details class="module-row" data-search="budget_property_tests.blood test suite"><summary><span class="mod-file">budget_property_tests.blood</span><span class="mod-meta mod-hide-sm">431 LOC</span><span class="mod-meta mod-hide-sm">Test suite</span><span class="mod-meta">0 tests</span></summary><div class="mod-body"><p style="margin:0;font-size:0.8125rem;">Verification test file. <a href="https://github.com/Blood-Libs/sqids/blob/main/budget_property_tests.blood" rel="noopener">View budget_property_tests.blood on GitHub</a></p></div></details><details class="module-row" data-search="sqids_tests.blood test suite"><summary><span class="mod-file">sqids_tests.blood</span><span class="mod-meta mod-hide-sm">774 LOC</span><span class="mod-meta mod-hide-sm">Test suite</span><span class="mod-meta">0 tests</span></summary><div class="mod-body"><p style="margin:0;font-size:0.8125rem;">Verification test file. <a href="https://github.com/Blood-Libs/sqids/blob/main/sqids_tests.blood" rel="noopener">View sqids_tests.blood on GitHub</a></p></div></details>
       </div>
     </section>
 
       
-        <section class="section" id="changelog">
+        <section class="section" id="changelog" data-reveal>
           <h2>Changelog</h2>
           <div class="prose"><p>All notable changes to <code>sqids</code> (<code>Blood-Libs/sqids</code>) are documented here.</p>
-<h2 id="chg-010---2026-12-31">[0.1.0] - 2026-12-31<a class="heading-anchor" href="#chg-010---2026-12-31" aria-label="Link to section">#</a></h2>
-<h3 id="chg-added">Added<a class="heading-anchor" href="#chg-added" aria-label="Link to section">#</a></h3>
+<h2 id="chg-010---2026-12-31">[0.1.0] - 2026-12-31<a class="heading-anchor" href="#chg-010---2026-12-31" aria-label="Copy link to section">#</a></h2>
+<h3 id="chg-added">Added<a class="heading-anchor" href="#chg-added" aria-label="Copy link to section">#</a></h3>
 <ul><li><strong>Core Types &amp; Builder (<code>types.blood</code>):</strong> <code>DEFAULT_ALPHABET</code>, <code>SqidsError</code> (<code>AlphabetMultibyteCharacters</code>, <code>AlphabetLength</code>, <code>AlphabetUniqueCharacters</code>, <code>BlocklistMaxAttempts</code>, <code>BufferTooSmall</code>, <code>.message()</code>), <code>BlocklistMode</code>, <code>Sqids</code> (inline <code>[u8; 128]</code> alphabet + <code>[u8; 128]</code> O(1) inverse LUT), <code>Sqids.default()</code>, <code>Sqids.with_min_length()</code>, <code>Sqids.from_parts()</code>, and <code>SqidsBuilder</code> (<code>alphabet</code>, <code>min_length</code>, <code>blocklist</code>, <code>blocklist_vec</code>, <code>empty_blocklist</code>, <code>build</code>).</li><li><strong>Zero-Heap Complete 560-Word Default Blocklist (<code>blocklist_tables.blood</code>, <code>blocklist.blood</code>):</strong> static compact digram-indexed tables (<code>BL_B_WORDS</code>, <code>BL_B_PRE_OFF</code>, <code>BL_B_SUF_OFF</code>, <code>BL_B_SUF_PTR</code>, <code>BL_C_WORDS</code>, <code>BL_C_OFF</code>) covering all 560 official <code>sqids 0.4.2</code> words with zero runtime JSON parsing, zero heap allocations, automatic subset-alphabet filtering, custom blocklist filtering, <code>is_blocked_bytes</code>/<code>is_blocked</code>, and <code>default_blocklist()</code>.</li><li><strong>Zero-Allocation &amp; Owned Codec (<code>codec.blood</code>):</strong> deterministic <code>shuffle</code>, full 64-bit <code>v % alpha_len</code> offset calculation, single-number zero-copy fast paths, <code>encode_into</code>, <code>encode_one_into</code>, <code>encode</code>, <code>encode_one</code>, <code>decode_into</code>, <code>decode_bytes</code>, <code>decode</code>, <code>decode_one_bytes</code>, <code>decode_one</code>, <code>is_canonical_bytes</code>, and <code>is_canonical</code>.</li><li><strong>Verification Suite (<code>sqids_tests.blood</code>, <code>budget_property_tests.blood</code>):</strong> 63 tests porting 100% of <code>sqids 0.4.2</code>&#x27;s <code>encoding</code>, <code>alphabet</code>, <code>minlength</code>, and <code>blocklist</code> test suites, exhaustive 560-word default blocklist verification, 6 <code>@budget(max_heap_allocs: 0)</code> proofs, 6 <code>std.Tape</code> property tests, and 3 zero-trap fuzz suites.</li></ul></div>
         </section>
 
-      <section class="section" id="related">
+      
+    <section class="section" id="faq" aria-labelledby="faq-heading" data-reveal>
+      <div class="section-head-row">
+        <h2 id="faq-heading">FAQ for sqids</h2>
+        <button type="button" class="link-btn" data-faq-toggle="faq-list">Expand all</button>
+      </div>
+      <p class="section-lead">Verified install, purity, benchmark, and licensing facts for sqids v0.1.0.</p>
+      <div class="faq-list" id="faq-list">
+        <details class="faq-item" open><summary><span>How do I install sqids?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-answer"><p>Run <code>blood pkg add github:Blood-Libs/sqids@v0.1.0</code> with Blood v0.0.26, or add <code>Dep { name: "sqids", caps: [] }</code> inside your project's <code>package.blood</code>. The latest tagged release is <code>v0.1.0</code>.</p></div></details><details class="faq-item"><summary><span>Does sqids compile to freestanding WASM32 without host imports?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-answer"><p>Yes. sqids compiles to freestanding <code>wasm32-unknown-unknown</code> with 0 host imports at <code>9.0 KiB</code> (Oz gzip) and runs in 10.08 ms on Node v22 V8, compared with 81.54 ms and 49.6 KiB (-82%) for Rust 1.101.</p></div></details><details class="faq-item"><summary><span>How fast is sqids compared to Rust 1.101?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-answer"><p>On AMD Ryzen 9 9950X3D (Ubuntu 24.04, Blood v0.0.26, rustc 1.101.0), Blood is 3.56x faster than Rust 1.101 natively: 10.29 ms vs 36.67 ms per call (15 ABBA rounds, FNV-1a parity <code>3852831111394397275</code>). Blood ELF size is 168.6 KiB (-57% vs Rust 396.4 KiB) and peak RSS is 1892 KiB (-12% vs Rust 2152 KiB). All 63/63 native LLVM tests pass (0.73s).</p></div></details><details class="faq-item"><summary><span>What license and upstream project apply to sqids?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-answer"><p>It is an independent clean-room Blood port inspired by sqids 0.4.2, distributed under the <strong>MIT</strong> license. Attribution details live in <a href="https://github.com/Blood-Libs/sqids/blob/main/NOTICE.md" rel="noopener">NOTICE.md</a> in the repository. Maintenance and hosting are sponsored by <a href="https://nerdofertas.com/sobre" target="_blank" rel="noopener">Nerd Ofertas</a>.</p></div></details><details class="faq-item"><summary><span>Where can I inspect the source code and tests for sqids?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-answer"><p>Browse all 7 <code>.blood</code> files (2,754 LOC, 1 public functions, 6 public types/constants, and 2 test files) in the <a href="#api">API &amp; Modules</a> section on this page or on <a href="https://github.com/Blood-Libs/sqids" rel="noopener">GitHub</a>.</p></div></details>
+      </div>
+    </section>
+
+      <section class="section" id="related" data-reveal>
         <h2>Related Packages</h2>
         <p class="section-lead">Category: Math, DSP &amp; Stats. Topics: blood, blood-lang, encoding, hashids, short-id, sqids, wasm32, zero-alloc, zero-unsafe.</p>
         <div class="related-grid"><a class="pkg-card" href="../uuid-ulid/"><div class="pkg-card-top"><span class="pkg-name">uuid-ulid</span><span class="pkg-ver">v0.2.0</span></div><p class="pkg-desc">RFC 9562 UUID (v1-v8), ULID, KSUID, Snowflake, and NanoID with zero-alloc hot paths</p></a><a class="pkg-card" href="../base58-bech32/"><div class="pkg-card-top"><span class="pkg-name">base58-bech32</span><span class="pkg-ver">v0.1.0</span></div><p class="pkg-desc">Chunked Base58/Base58Check/CB58, BIP-173/350 Bech32/Bech32m/SegWit + BCH error locator, Crockford/Z-Base32, Z85 &amp; Ascii85</p></a><a class="pkg-card" href="../phf/"><div class="pkg-card-top"><span class="pkg-name">phf</span><span class="pkg-ver">v0.2.0</span></div><p class="pkg-desc">Minimal Perfect Hash Function (CHD) generator, compact binary serializer, and zero-alloc O(1) lookup runtime</p></a><a class="pkg-card" href="../matlab-mat/"><div class="pkg-card-top"><span class="pkg-name">matlab-mat</span><span class="pkg-ver">v0.1.0</span></div><p class="pkg-desc">Zero-alloc MathWorks MATLAB Level 5 (.mat) scientific N-D array binary codec: LE/BE, SDE tags, all 14 mi* types, complex/sparse/cell/struct, pure ZLIB &amp; MatWriter</p></a><a class="pkg-card" href="../cid-multihash/"><div class="pkg-card-top"><span class="pkg-name">cid-multihash</span><span class="pkg-ver">v0.1.0</span></div><p class="pkg-desc">IPFS/IPLD CIDv0 &amp; CIDv1, Multihash (13 hash helpers), all 23 Multibase codecs &amp; canonical LEB128 Unsigned Varint: @derive(Copy) Cid, @budget(max_heap_allocs: 0) &amp; cid 0.11.4 parity</p></a><a class="pkg-card" href="../crc-catalog/"><div class="pkg-card-top"><span class="pkg-name">crc-catalog</span><span class="pkg-ver">v0.1.0</span></div><p class="pkg-desc">Complete RevEng CRC-8/16/32/64 catalog (112 algorithms) &amp; slicing-by-16 / 4-way parallel streaming checksum + GF(2) combine engine: @budget(max_heap_allocs: 0) &amp; crc 3.4.0 parity</p></a></div>
@@ -242,25 +272,27 @@
       </div>
       <div class="footer-links">
         <a href="../">Catalog</a>
-        <a href="../benchmarks/" >Benchmarks</a>
+        <a href="../benchmarks/">Benchmarks</a>
         <a href="./llms.txt">llms.txt</a>
         <a href="https://github.com/Blood-Libs" rel="noopener">GitHub Org</a>
       </div>
     </div>
-      <div class="container">
-      <!-- blood-libs:sponsor:start -->
-<div class="sponsor-strip" data-sponsor="nerd-ofertas">
-  <div class="sponsor-strip-main">
-    <a class="sponsor-strip-logo" href="https://nerdofertas.com/" target="_blank" rel="sponsored noopener" aria-label="Nerd Ofertas">
-      <img class="sponsor-logo-light" src="../assets/nerd-ofertas-mark-light.svg" alt="Nerd Ofertas" width="108" height="32" loading="lazy">
-      <img class="sponsor-logo-dark" src="../assets/nerd-ofertas-mark-dark.svg" alt="Nerd Ofertas" width="108" height="32" loading="lazy">
-    </a>
-    <span>Maintained and sponsored by <a href="https://nerdofertas.com/" target="_blank" rel="sponsored noopener">Nerd Ofertas</a>.</span>
-  </div>
-</div>
-<!-- blood-libs:sponsor:end -->
+    <div class="container">
+  <!-- blood-libs:sponsor:start -->
+  <div class="sponsor-strip" data-sponsor="nerd-ofertas">
+    <div class="sponsor-strip-main">
+      <a class="sponsor-strip-logo" href="https://nerdofertas.com/" target="_blank" rel="sponsored noopener" aria-label="Nerd Ofertas">
+        <img class="sponsor-logo-light" src="../assets/nerd-ofertas-mark-light.svg" alt="Nerd Ofertas" width="108" height="32" loading="lazy" decoding="async">
+        <img class="sponsor-logo-dark" src="../assets/nerd-ofertas-mark-dark.svg" alt="Nerd Ofertas" width="108" height="32" loading="lazy" decoding="async">
+      </a>
+      <span>Maintained and sponsored by <a href="https://nerdofertas.com/" target="_blank" rel="sponsored noopener">Nerd Ofertas</a>.</span>
     </div>
+  </div>
+  <!-- blood-libs:sponsor:end -->
+</div>
   </footer>
+  <button type="button" class="back-top" id="back-top" aria-label="Back to top"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="./app.js" defer></script>
 </body>
 </html>
