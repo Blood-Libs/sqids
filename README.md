@@ -1,8 +1,18 @@
 # `sqids` — Pure Blood Zero-Alloc Sqids ID Encoder & Decoder
 
-<!-- blood-libs:install:start -->
-> **Install (Blood `v0.0.26`):** `blood pkg add github:Blood-Libs/sqids@v0.1.0` · Pure Blood (`caps: []`, `0 unsafe`, native + freestanding `wasm32-unknown-unknown`).
-<!-- blood-libs:install:end -->
+<!-- blood-libs:header:start -->
+<p align="left"><a href="https://github.com/Blood-Libs/sqids/actions/workflows/ci.yml"><img src="https://github.com/Blood-Libs/sqids/actions/workflows/ci.yml/badge.svg" alt="CI"></a> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/blood-v0026.svg" alt="Blood v0.0.26"> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/caps-empty.svg" alt="caps: []"> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/unsafe-zero.svg" alt="0 unsafe"> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/wasm-freestanding.svg" alt="wasm32 0 imports"> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/license-mit.svg" alt="MIT"></p>
+
+> **Install (`Blood v0.0.26`):** `blood pkg add github:Blood-Libs/sqids@v0.1.0`
+> **Docs & Benchmarks:** [blood-libs.github.io/sqids/](https://blood-libs.github.io/sqids/) · **Catalog:** [Blood-Libs Catalog](https://github.com/Blood-Libs/.github/blob/main/CATALOG.md) · **All 340 benchmarks:** [Blood-Libs/benchmarks](https://github.com/Blood-Libs/benchmarks) · **Category:** Data, Formats & Docs
+
+| Target | Blood `v0.0.26` | Rust `1.101` | Delta |
+|---|---:|---:|---|
+| Native x86_64 | 10.293 ms | 36.674 ms | **Blood 3.56× faster** |
+| WASM32 `Oz` gz | 9.0 KiB | 49.6 KiB | -82% |
+| Native ELF / RSS | 168.6 KiB / 1892 KiB | 396.4 KiB / 2152 KiB | -57% ELF |
+| LLVM Tests | 63/63 passed (0.73s) | N/A | `0 failed` |
+<!-- blood-libs:header:end -->
 
 Clean-room, zero-allocation **Sqids short unique ID library** in pure **Blood `v0.0.26`**
 with full bit-for-bit parity against [`sqids/sqids-rust`](https://github.com/sqids/sqids-rust)
